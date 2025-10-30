@@ -1,2 +1,0 @@
-Git connection test - created on October 30, 2025
-This file tests the git push functionality.
