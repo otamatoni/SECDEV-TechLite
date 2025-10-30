@@ -11,7 +11,7 @@ Node.js and Node Package Manager must be installed. You can download and install
 Clone the repo:
 
 ```bash
-git clone https://github.com/picachuu/CCAPDEV_MCO_TechLite.git
+git clone https://github.com/LVDelRose/CSSECDEV_MCO_TechLite.git
 ```
 
 Install the dependencies:
