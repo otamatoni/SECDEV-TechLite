@@ -40,6 +40,7 @@ function add(server,modules){
       email: user.email,
       display: user.display,
       is_manager: user.is_manager,
+      is_admin: user.is_admin,
       img_url: user.img_url,
       banner_url: user.banner_url,
       bio_msg: user.bio_msg
@@ -127,6 +128,7 @@ function add(server,modules){
         email: user.email,
         display: user.display,
         is_manager: user.is_manager,
+        is_admin: user.is_admin,
         img_url: user.img_url,
         banner_url: user.banner_url,
         bio_msg: user.bio_msg
@@ -234,6 +236,7 @@ function add(server,modules){
         let password = data.password;
         let display = data.display;
         let is_manager = data.is_manager;
+        let is_admin = data.is_admin || false;
         let reason = "Account creation error";
         
         // check if username already exists
@@ -263,7 +266,8 @@ function add(server,modules){
             email: email,
             display: display,
             password: encrypted_pass,
-            is_manager: is_manager
+            is_manager: is_manager,
+            is_admin: is_admin
         });
     
         try {
@@ -712,7 +716,28 @@ function add(server,modules){
       let useris_manager = user.is_manager;
       userModel.updateOne( searchQuery, { is_manager: !useris_manager }).then(function() {
         console.log('Role toggled');
-        // redirect to search
+        resp.redirect('/search');
+      }).catch(errorFn);
+    }).catch(errorFn);
+
+  });
+
+  // post request for toggle-admin-role
+  server.post('/toggle-admin-role', function(req, resp) {
+    // elements passed: username
+    let searchQuery = { $or: [
+      { username: req.body.username },
+      { email: req.body.username }
+    ]};
+
+    userModel.findOne(searchQuery).lean().then(function(user) {
+      if (user == null) {
+        resp.redirect('/search');
+        return;
+      }
+      let useris_admin = user.is_admin;
+      userModel.updateOne( searchQuery, { is_admin: !useris_admin }).then(function() {
+        console.log('Admin role toggled');
         resp.redirect('/search');
       }).catch(errorFn);
     }).catch(errorFn);

@@ -37,6 +37,7 @@ const userSchema = new mongoose.Schema({
     display: { type: String, default: ""},
     password: { type: String },
     is_manager: { type: Boolean },
+    is_admin: { type: Boolean, default: false },
     img_url: { type: String, default: ""},
     banner_url: { type: String, default: ""},
     bio_msg: { type: String, default: ""}

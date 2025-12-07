@@ -735,21 +735,27 @@ function add(server, modules){
   server.post('/search-accounts-request', function(req, resp) {
     console.log('--- search accounts post request received ---');
 
-    // username_keyword: document.getElementById('AccountName').value,
-    // email_keyword: document.getElementById('AccountEmail').value,
-    // case_sensitive: document.getElementById('Case_sensitive').value,
-    // role_selected: document.getElementById('RoleSelection').value,
-    // sort_by: document.getElementById('Sortby_timecreated').value,
-
     let searchResults = [];
-
     let searchQuery = {};
 
-    if (req.body.role_selected != 'none') searchQuery.is_manager = StringToBoolean(req.body.role_selected);
+    if (req.body.role_selected != 'none') {
+      // Handle role selection: 'admin', 'manager', 'user'
+      if (req.body.role_selected == 'admin') {
+        searchQuery.is_admin = true;
+      } else if (req.body.role_selected == 'manager') {
+        searchQuery.is_manager = true;
+        searchQuery.is_admin = false;
+      } else if (req.body.role_selected == 'user') {
+        searchQuery.is_manager = false;
+        searchQuery.is_admin = false;
+      } else {
+        searchQuery.is_manager = StringToBoolean(req.body.role_selected);
+      }
+    }
 
     let Case_sensitive_search = StringToBoolean(req.body.case_sensitive);
 
-    if (Case_sensitive_search) { // yourField: { $regex: new RegExp(keyword) }
+    if (Case_sensitive_search) {
       if (req.body.username_keyword != 'none') searchQuery.username = { $regex: new RegExp(req.body.username_keyword) };
       if (req.body.email_keyword != 'none') searchQuery.email = { $regex: new RegExp(req.body.email_keyword) };
     }
@@ -757,7 +763,6 @@ function add(server, modules){
       if (req.body.username_keyword != 'none') searchQuery.username = { $regex: new RegExp(req.body.username_keyword, 'i') };
       if (req.body.email_keyword != 'none') searchQuery.email = { $regex: new RegExp(req.body.email_keyword, 'i') };
     }
-
 
     console.log(searchQuery);
 

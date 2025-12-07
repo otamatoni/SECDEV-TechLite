@@ -1,4 +1,3 @@
-
 function add(server, modules){
   // establish all module constants
   const dbmodel = modules.dbmodel;
@@ -53,6 +52,7 @@ function add(server, modules){
           layout: 'index',
           title: 'TechLite - Profile',
           isManager: req.session.user.is_manager == true,
+          isAdmin: req.session.user.is_admin == true,
       });
     } else {
         // Handle the case where there's no session
