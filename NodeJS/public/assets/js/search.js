@@ -20,6 +20,9 @@ if (window.location.pathname === '/search') {
         loadTimeStartSelection();
         loadSeatSelection();
         loadDateSelection();
+        
+        // Setup email validation for AccountEmail
+        setupAccountEmailValidation();
 
     });
 }
@@ -145,6 +148,53 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 });
+
+function setupAccountEmailValidation() {
+    const accountEmailInput = document.getElementById('AccountEmail');
+    const errorMessage = document.getElementById('AccountEmailError');
+    
+    if (!accountEmailInput) return;
+    
+    const emailRegex = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+    
+    // Validate on input
+    accountEmailInput.addEventListener('input', function(e) {
+        const value = e.target.value.trim();
+        
+        if (value === '') {
+            errorMessage.style.display = 'none';
+            accountEmailInput.style.borderColor = '';
+            return;
+        }
+        
+        if (!emailRegex.test(value)) {
+            errorMessage.style.display = 'block';
+            accountEmailInput.style.borderColor = '#db3636';
+        } else {
+            errorMessage.style.display = 'none';
+            accountEmailInput.style.borderColor = '';
+        }
+    });
+    
+    // Validate on blur
+    accountEmailInput.addEventListener('blur', function(e) {
+        const value = e.target.value.trim();
+        
+        if (value === '') {
+            errorMessage.style.display = 'none';
+            accountEmailInput.style.borderColor = '';
+            return;
+        }
+        
+        if (!emailRegex.test(value)) {
+            errorMessage.style.display = 'block';
+            accountEmailInput.style.borderColor = '#db3636';
+        } else {
+            errorMessage.style.display = 'none';
+            accountEmailInput.style.borderColor = '';
+        }
+    });
+}
 
 function PopulateResultContainer() {
 

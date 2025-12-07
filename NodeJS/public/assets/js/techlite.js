@@ -877,6 +877,9 @@ document.addEventListener("DOMContentLoaded", function() {
     let createAccountLink = document.getElementById('createAccountLink');
     let loginLink = document.getElementById('loginLink');
     let forms = document.querySelectorAll('form');
+    
+    // Setup email validation for all email inputs
+    setupEmailValidation();
 
     // Show the login popup when login button is clicked
     if(loginBtn) {
@@ -1412,6 +1415,64 @@ async function checkCredentials(form,prompt) {
     return valid;
 }
 
+// Setup email validation for all email inputs
+function setupEmailValidation() {
+    const emailRegex = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+    
+    // Find all email inputs
+    const emailInputs = document.querySelectorAll('input[type="email"], input[name="email"], input[id="AccountEmail"]');
+    
+    emailInputs.forEach(function(emailInput) {
+        // Find or create error message element
+        let errorMessage = emailInput.nextElementSibling;
+        if (!errorMessage || !errorMessage.classList.contains('email-error-message')) {
+            errorMessage = document.createElement('small');
+            errorMessage.className = 'email-error-message';
+            errorMessage.style.cssText = 'display: none; color: #db3636; font-size: 12px; margin-top: 5px;';
+            errorMessage.textContent = 'Invalid email format';
+            emailInput.parentNode.insertBefore(errorMessage, emailInput.nextSibling);
+        }
+        
+        // Validate on input
+        emailInput.addEventListener('input', function(e) {
+            const value = e.target.value.trim();
+            
+            if (value === '') {
+                errorMessage.style.display = 'none';
+                emailInput.style.borderColor = '';
+                return;
+            }
+            
+            if (!emailRegex.test(value)) {
+                errorMessage.style.display = 'block';
+                emailInput.style.borderColor = '#db3636';
+            } else {
+                errorMessage.style.display = 'none';
+                emailInput.style.borderColor = '';
+            }
+        });
+        
+        // Validate on blur
+        emailInput.addEventListener('blur', function(e) {
+            const value = e.target.value.trim();
+            
+            if (value === '') {
+                errorMessage.style.display = 'none';
+                emailInput.style.borderColor = '';
+                return;
+            }
+            
+            if (!emailRegex.test(value)) {
+                errorMessage.style.display = 'block';
+                emailInput.style.borderColor = '#db3636';
+            } else {
+                errorMessage.style.display = 'none';
+                emailInput.style.borderColor = '';
+            }
+        });
+    });
+}
+
 // client-side validation for creating an account
 function validateCreateUser() {
     // Get form values
@@ -1444,6 +1505,13 @@ function validateUserCreateCredentials(form) {
     let usernameRegex = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
     if (!usernameRegex.test(username)) {
         alert("Username must only contain letters, numbers, and underscores, and must start with a letter or underscore.");
+        return false;
+    }
+
+    // Email validation
+    let emailRegex = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+    if (!emailRegex.test(email)) {
+        alert("Invalid email format");
         return false;
     }
 
@@ -1575,17 +1643,136 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     var displayNameMaxLength = 25;
-    var userBioMaxLength = 160;
+    var userBioMaxLength = 255;
+    
+    // Pattern for displayName: only letters, numbers, and special characters @$!%*?& 
+    var displayNamePattern = /^[A-Za-z\d@$!%*?&\s]*$/;
+    // Pattern for bio: only letters, numbers, spaces, and special characters @$!%*?&
+    var bioPattern = /^[A-Za-z\d@$!%*?&\s]*$/;
+    
+    // Prevent input if it would exceed maxlength (but allow deletion and other non-insert operations)
+    displayName.addEventListener('beforeinput', function(e) {
+        // Allow deletion, formatting, and other non-insert operations
+        if (e.inputType === 'deleteContentBackward' || 
+            e.inputType === 'deleteContentForward' || 
+            e.inputType === 'deleteByDrag' ||
+            e.inputType === 'deleteByCut' ||
+            e.inputType.startsWith('format')) {
+            return;
+        }
+        
+        var currentLength = displayName.textContent.length;
+        var inputLength = 0;
+        
+        if (e.inputType === 'insertText' || e.inputType === 'insertCompositionText') {
+            inputLength = e.data ? e.data.length : 1;
+        } else if (e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop') {
+            // For paste/drop, check the clipboard data length
+            var pasteData = '';
+            if (e.dataTransfer) {
+                pasteData = e.dataTransfer.getData('text/plain');
+            } else if (e.clipboardData) {
+                pasteData = e.clipboardData.getData('text/plain');
+            }
+            inputLength = pasteData ? pasteData.length : 0;
+        } else if (e.inputType === 'insertReplacementText') {
+            inputLength = e.data ? e.data.length : 1;
+        } else {
+            inputLength = 1;
+        }
+        
+        // Only prevent if adding would exceed maxlength
+        if (currentLength + inputLength > displayNameMaxLength) {
+            e.preventDefault();
+            return false;
+        }
+    });
     
     displayName.addEventListener('keypress', function(e) {
+        // Allow backspace, delete, arrow keys, etc.
+        if (e.key === 'Backspace' || e.key === 'Delete' || e.key.startsWith('Arrow') || e.key === 'Tab') {
+            return;
+        }
+        
         if (displayName.textContent.length >= displayNameMaxLength) {
             e.preventDefault();
+            return false;
+        }
+        // Validate character pattern (no spaces for display name)
+        var char = String.fromCharCode(e.which || e.keyCode);
+        if (!displayNamePattern.test(char)) {
+            e.preventDefault();
+            return false;
+        }
+    });
+    
+    // Check length after input (for paste, drag-drop, etc.) - only truncate length, don't sanitize pattern
+    displayName.addEventListener('input', function(e) {
+        if (displayName.textContent.length > displayNameMaxLength) {
+            displayName.textContent = displayName.textContent.substring(0, displayNameMaxLength);
         }
     });
 
+    // Prevent input if it would exceed maxlength (but allow deletion and other non-insert operations)
+    userBio.addEventListener('beforeinput', function(e) {
+        // Allow deletion, formatting, and other non-insert operations
+        if (e.inputType === 'deleteContentBackward' || 
+            e.inputType === 'deleteContentForward' || 
+            e.inputType === 'deleteByDrag' ||
+            e.inputType === 'deleteByCut' ||
+            e.inputType.startsWith('format')) {
+            return;
+        }
+        
+        var currentLength = userBio.textContent.length;
+        var inputLength = 0;
+        
+        if (e.inputType === 'insertText' || e.inputType === 'insertCompositionText') {
+            inputLength = e.data ? e.data.length : 1;
+        } else if (e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop') {
+            // For paste/drop, check the clipboard data length
+            var pasteData = '';
+            if (e.dataTransfer) {
+                pasteData = e.dataTransfer.getData('text/plain');
+            } else if (e.clipboardData) {
+                pasteData = e.clipboardData.getData('text/plain');
+            }
+            inputLength = pasteData ? pasteData.length : 0;
+        } else if (e.inputType === 'insertReplacementText') {
+            inputLength = e.data ? e.data.length : 1;
+        } else {
+            inputLength = 1;
+        }
+        
+        // Only prevent if adding would exceed maxlength
+        if (currentLength + inputLength > userBioMaxLength) {
+            e.preventDefault();
+            return false;
+        }
+    });
+    
     userBio.addEventListener('keypress', function(e) {
+        // Allow backspace, delete, arrow keys, etc.
+        if (e.key === 'Backspace' || e.key === 'Delete' || e.key.startsWith('Arrow') || e.key === 'Tab') {
+            return;
+        }
+        
         if (userBio.textContent.length >= userBioMaxLength) {
             e.preventDefault();
+            return false;
+        }
+        // Validate character pattern (allow space for bio)
+        var char = String.fromCharCode(e.which || e.keyCode);
+        if (!bioPattern.test(char)) {
+            e.preventDefault();
+            return false;
+        }
+    });
+    
+    // Check length after input (for paste, drag-drop, etc.) - only truncate length, don't sanitize pattern
+    userBio.addEventListener('input', function(e) {
+        if (userBio.textContent.length > userBioMaxLength) {
+            userBio.textContent = userBio.textContent.substring(0, userBioMaxLength);
         }
     });
 

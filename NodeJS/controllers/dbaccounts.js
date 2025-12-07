@@ -424,6 +424,12 @@ function add(server,modules){
         return "Username must only contain letters, numbers, and underscores, and must start with a letter or underscore. Maximum length is 64 characters.";
     }
 
+    // Email validation
+    let emailRegex = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+    if (!emailRegex.test(email)) {
+        return "Invalid email format";
+    }
+
     if (password != confirmPassword) {
       return "Passwords do not match";
     }

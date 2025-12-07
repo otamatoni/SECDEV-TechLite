@@ -38,7 +38,8 @@
                 <input type="text" id="AccountName" name="AccountName" maxlength="255" pattern="[a-zA-Z_][a-zA-Z0-9_]{1,64}">
                 
                 <label for="AccountEmail">Email:</label>
-                <input type="text" id="AccountEmail" name="AccountEmail" maxlength="255">
+                <input type="text" id="AccountEmail" name="AccountEmail" maxlength="255" pattern="^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$" title="Please enter a valid email address">
+                <small id="AccountEmailError" class="email-error-message" style="display: none; color: #db3636; font-size: 12px; margin-top: 5px;">Invalid email format</small>
 
                 <div class="day-selection">
                 <label for="Case_sensitive">Case sensitive:</label>

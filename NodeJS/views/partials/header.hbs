@@ -27,7 +27,8 @@
                       <h4>Create an Account</h4>  {{!-- mco3 funcitonality --}}
                       <form name="createUser" action="create-account-success" onsubmit="if (validateCreateUser()){event.preventDefault(); checkCreateUser().then(valid => { if (valid) this.submit(); })} else return false" method="get">
                         <input type="text" name="newUsername" class="form-control" placeholder="Username" maxlength="255" required/>
-                        <input type="email" name="email" class="form-control" placeholder="Email" maxlength="255" required/>
+                        <input type="email" name="email" class="form-control" placeholder="Email" maxlength="255" pattern="^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$" title="Please enter a valid email address" required/>
+                        <small class="email-error-message" style="display: none; color: #db3636; font-size: 12px; margin-top: 5px;">Invalid email format</small>
                         <input type="text" name="displayName" class="form-control" placeholder="Display Name (Optional)" maxlength="255"/>
                         <input type="password" name="newPassword" class="form-control" placeholder="Password" maxlength="255" required/>
                         <input type="password" name="confirmPassword" class="form-control" placeholder="Confirm Password" maxlength="255" required/>

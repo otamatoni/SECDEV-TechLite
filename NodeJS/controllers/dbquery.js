@@ -347,6 +347,26 @@ function add(server, modules){
   server.post('/update-profile', upload.fields([{ name: 'profileImage' }, { name: 'coverImage' }]), async (req, res) => {
     const { username, displayName, bio } = req.body;
 
+    // Validate displayName length and pattern
+    if (displayName && displayName.length > 255) {
+        return res.status(400).send({ message: 'Display name must be 255 characters or less' });
+    }
+    
+    // Validate displayName pattern: only letters, numbers, and special characters @$!%*?& (no spaces)
+    if (displayName && !/^[A-Za-z\d@$!%*?&]*$/.test(displayName)) {
+        return res.status(400).send({ message: 'Display name can only contain letters, numbers, and special characters @$!%*?&' });
+    }
+
+    // Validate bio length and pattern
+    if (bio && bio.length > 255) {
+        return res.status(400).send({ message: 'Bio must be 255 characters or less' });
+    }
+    
+    // Validate bio pattern: only letters, numbers, spaces, and special characters @$!%*?&
+    if (bio && !/^[A-Za-z\d@$!%*?&\s]*$/.test(bio)) {
+        return res.status(400).send({ message: 'Bio can only contain letters, numbers, spaces, and special characters @$!%*?&' });
+    }
+
     let updateData = {
         display: displayName,
         bio_msg: bio
