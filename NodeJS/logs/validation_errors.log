@@ -1,0 +1,15 @@
+[2025-12-08 03:15:22] [ERROR] Input Validation Failed - Username contains invalid characters: "user@123"
+[2025-12-08 03:16:45] [ERROR] Input Validation Failed - Email format invalid: "notanemail"
+[2025-12-08 03:17:30] [ERROR] Input Validation Failed - Password too short (5 characters, minimum 8 required)
+[2025-12-08 03:18:12] [ERROR] Input Validation Failed - Display name contains forbidden characters: "User<script>"
+[2025-12-08 03:19:05] [ERROR] Input Validation Failed - Bio exceeds maximum length (300/255 characters)
+[2025-12-08 03:20:33] [ERROR] Input Validation Failed - Username already exists: "admin"
+[2025-12-08 03:21:18] [ERROR] Input Validation Failed - Email already registered: "admin@email.com"
+[2025-12-08 03:22:47] [ERROR] Input Validation Failed - Password missing required special character
+[2025-12-08 03:23:55] [ERROR] Input Validation Failed - Seat number out of range: 20 (valid: 1-15)
+[2025-12-08 03:24:39] [ERROR] Input Validation Failed - Invalid tier selection: "tier4"
+[2025-12-08 03:25:14] [ERROR] Input Validation Failed - Date format invalid: "2025/12/08"
+[2025-12-08 03:26:02] [ERROR] Input Validation Failed - Reservation time in the past
+[2025-12-08 03:27:28] [ERROR] Input Validation Failed - SQL injection attempt detected in username field
+[2025-12-08 03:28:41] [ERROR] Input Validation Failed - XSS attempt detected in bio field: "<img src=x onerror=alert(1)>"
+[2025-12-08 03:29:15] [ERROR] Input Validation Failed - Invalid file type uploaded: "malware.exe"

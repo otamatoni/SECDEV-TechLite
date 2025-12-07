@@ -122,186 +122,186 @@ function isWithinOneHour(date) {
 //alert(isWithinOneHour(new Date(2024, 4 - 1, 1, 9, 40))); // Example usage of isWithinOneHour function (month is month - 1)
 
 (function ($) {
-	
-	"use strict";
 
-	$(window).on('load', function() {
+    "use strict";
+
+    $(window).on('load', function () {
 
         $('#js-preloader').addClass('loaded');
 
     });
 
-	$(window).on ('load', function (){
-        if ($(".wow").length) { 
-            var wow = new WOW ({
-                boxClass:     'wow',     
-                animateClass: 'animated', 
-                offset:       20,        
-                mobile:       true,       
-                live:         true,       
+    $(window).on('load', function () {
+        if ($(".wow").length) {
+            var wow = new WOW({
+                boxClass: 'wow',
+                animateClass: 'animated',
+                offset: 20,
+                mobile: true,
+                live: true,
             });
             wow.init();
         }
     });
 
-	$(window).scroll(function() {
-	  var scroll = $(window).scrollTop();
-	  var box = $('.header-text').height();
-	  var header = $('header').height();
+    $(window).scroll(function () {
+        var scroll = $(window).scrollTop();
+        var box = $('.header-text').height();
+        var header = $('header').height();
 
-	  if (scroll >= box - header) {
-	    $("header").addClass("background-header");
-	  } else {
-	    $("header").removeClass("background-header");
-	  }
-	});
-	
-	$('.filters ul li').click(function(){
+        if (scroll >= box - header) {
+            $("header").addClass("background-header");
+        } else {
+            $("header").removeClass("background-header");
+        }
+    });
+
+    $('.filters ul li').click(function () {
         $('.filters ul li').removeClass('active');
         $(this).addClass('active');
-          
-          var data = $(this).attr('data-filter');
-          $grid.isotope({
-            filter: data
-          })
-        });
 
-        var $grid = $(".grid").isotope({
-          	itemSelector: ".all",
-          	percentPosition: true,
-          	masonry: {
+        var data = $(this).attr('data-filter');
+        $grid.isotope({
+            filter: data
+        })
+    });
+
+    var $grid = $(".grid").isotope({
+        itemSelector: ".all",
+        percentPosition: true,
+        masonry: {
             columnWidth: ".all"
         }
     })
 
-	var width = $(window).width();
-		$(window).resize(function() {
-			if (width > 992 && $(window).width() < 992) {
-				location.reload();
-			}
-			else if (width < 992 && $(window).width() > 992) {
-				location.reload();
-			}
-	})
+    var width = $(window).width();
+    $(window).resize(function () {
+        if (width > 992 && $(window).width() < 992) {
+            location.reload();
+        }
+        else if (width < 992 && $(window).width() > 992) {
+            location.reload();
+        }
+    })
 
 
 
-	$(document).on("click", ".naccs .menu div", function() {
-		var numberIndex = $(this).index();
-	
-		if (!$(this).is("active")) {
-			$(".naccs .menu div").removeClass("active");
-			$(".naccs ul li").removeClass("active");
-	
-			$(this).addClass("active");
-			$(".naccs ul").find("li:eq(" + numberIndex + ")").addClass("active");
-	
-			var listItemHeight = $(".naccs ul")
-				.find("li:eq(" + numberIndex + ")")
-				.innerHeight();
-			$(".naccs ul").height(listItemHeight + "px");
-		}
-	});
+    $(document).on("click", ".naccs .menu div", function () {
+        var numberIndex = $(this).index();
 
-	$('.owl-features').owlCarousel({
-		items:3,
-		loop:true,
-		dots: false,
-		nav: true,
-		autoplay: true,
-		margin:30,
-		responsive:{
-			  0:{
-				  items:1
-			  },
-			  600:{
-				  items:2
-			  },
-			  1200:{
-				  items:3
-			  },
-			  1800:{
-				items:3
-			}
-		}
-	})
+        if (!$(this).is("active")) {
+            $(".naccs .menu div").removeClass("active");
+            $(".naccs ul li").removeClass("active");
 
-	$('.owl-collection').owlCarousel({
-		items:3,
-		loop:true,
-		dots: false,
-		nav: true,
-		autoplay: true,
-		margin:30,
-		responsive:{
-			  0:{
-				  items:1
-			  },
-			  800:{
-				  items:2
-			  },
-			  1000:{
-				  items:3
-			}
-		}
-	})
+            $(this).addClass("active");
+            $(".naccs ul").find("li:eq(" + numberIndex + ")").addClass("active");
 
-	$('.owl-banner').owlCarousel({
-		items:1,
-		loop:true,
-		dots: false,
-		nav: true,
-		autoplay: true,
-		margin:30,
-		responsive:{
-			  0:{
-				  items:1
-			  },
-			  600:{
-				  items:1
-			  },
-			  1000:{
-				  items:1
-			}
-		}
-	})
+            var listItemHeight = $(".naccs ul")
+                .find("li:eq(" + numberIndex + ")")
+                .innerHeight();
+            $(".naccs ul").height(listItemHeight + "px");
+        }
+    });
 
-	
-	
-	
+    $('.owl-features').owlCarousel({
+        items: 3,
+        loop: true,
+        dots: false,
+        nav: true,
+        autoplay: true,
+        margin: 30,
+        responsive: {
+            0: {
+                items: 1
+            },
+            600: {
+                items: 2
+            },
+            1200: {
+                items: 3
+            },
+            1800: {
+                items: 3
+            }
+        }
+    })
 
-	// Menu Dropdown Toggle
-	if($('.menu-trigger').length){
-		$(".menu-trigger").on('click', function() {	
-			$(this).toggleClass('active');
-			$('.header-area .nav').slideToggle(200);
-		});
-	}
+    $('.owl-collection').owlCarousel({
+        items: 3,
+        loop: true,
+        dots: false,
+        nav: true,
+        autoplay: true,
+        margin: 30,
+        responsive: {
+            0: {
+                items: 1
+            },
+            800: {
+                items: 2
+            },
+            1000: {
+                items: 3
+            }
+        }
+    })
+
+    $('.owl-banner').owlCarousel({
+        items: 1,
+        loop: true,
+        dots: false,
+        nav: true,
+        autoplay: true,
+        margin: 30,
+        responsive: {
+            0: {
+                items: 1
+            },
+            600: {
+                items: 1
+            },
+            1000: {
+                items: 1
+            }
+        }
+    })
 
 
-	// Menu elevator animation
-	$('.scroll-to-section a[href*=\\#]:not([href=\\#])').on('click', function() {
-		if (location.pathname.replace(/^\//,'') == this.pathname.replace(/^\//,'') && location.hostname == this.hostname) {
-			var target = $(this.hash);
-			target = target.length ? target : $('[name=' + this.hash.slice(1) +']');
-			if (target.length) {
-				var width = $(window).width();
-				if(width < 991) {
-					$('.menu-trigger').removeClass('active');
-					$('.header-area .nav').slideUp(200);	
-				}				
-				$('html,body').animate({
-					scrollTop: (target.offset().top) - 80
-				}, 700);
-				return false;
-			}
-		}
-	});
 
-    
 
-	$(document).ready(function () {
-	    $(document).on("scroll", onScroll);
+
+    // Menu Dropdown Toggle
+    if ($('.menu-trigger').length) {
+        $(".menu-trigger").on('click', function () {
+            $(this).toggleClass('active');
+            $('.header-area .nav').slideToggle(200);
+        });
+    }
+
+
+    // Menu elevator animation
+    $('.scroll-to-section a[href*=\\#]:not([href=\\#])').on('click', function () {
+        if (location.pathname.replace(/^\//, '') == this.pathname.replace(/^\//, '') && location.hostname == this.hostname) {
+            var target = $(this.hash);
+            target = target.length ? target : $('[name=' + this.hash.slice(1) + ']');
+            if (target.length) {
+                var width = $(window).width();
+                if (width < 991) {
+                    $('.menu-trigger').removeClass('active');
+                    $('.header-area .nav').slideUp(200);
+                }
+                $('html,body').animate({
+                    scrollTop: (target.offset().top) - 80
+                }, 700);
+                return false;
+            }
+        }
+    });
+
+
+
+    $(document).ready(function () {
+        $(document).on("scroll", onScroll);
 
         //alert(isWithinOneHour(new Date(2024, 4 - 1, 1, 16, 20)));
 
@@ -319,11 +319,11 @@ function isWithinOneHour(date) {
         is_manager = data.is_manager;
 
 
-        if (img_url !== ""){
+        if (img_url !== "") {
             document.getElementById('navbarProfileImage').src = img_url;
             var navProfile = document.getElementById('navbarProfileImage');
             navProfile.src = img_url;
-            navProfile.onerror = function() {
+            navProfile.onerror = function () {
                 this.src = 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png';
             };
         }
@@ -343,50 +343,51 @@ function isWithinOneHour(date) {
 
 
         if (logged) {
-            document.querySelectorAll('.profileli').forEach(function(elem) {
+            document.querySelectorAll('.profileli').forEach(function (elem) {
                 elem.style.display = 'block';
             });
-            document.querySelectorAll('.logli').forEach(function(elem) {
+            document.querySelectorAll('.logli').forEach(function (elem) {
                 elem.style.display = 'none';
             });
         } else {
-            document.querySelectorAll('.profileli').forEach(function(elem) {
+            document.querySelectorAll('.profileli').forEach(function (elem) {
                 elem.style.display = 'none';
             });
-            document.querySelectorAll('.logli').forEach(function(elem) {
+            document.querySelectorAll('.logli').forEach(function (elem) {
                 elem.style.display = 'block';
             });
         }
 
         let navbarProfileImage = document.getElementById('navbarProfileImage');
-        if (navbarProfileImage) {   
+        if (navbarProfileImage) {
             // check if url is empty, if so keep default
             if (img_url !== "") {
                 navbarProfileImage.src = img_url;
             }
         }
-        
+
 
         // Change behavior based on user role
         if (is_manager) {
             document.getElementById('navbarReserve').innerText = "Reservations";
         }
-        
+
         // To execute this code only when user is on the / page
         if (window.location.pathname === '/') {
             document.getElementById('navbarHome').classList.add('active');
 
             // Check if a tier is available and update the main redirect buttons accordingly
             let htmlText;
-            for (let i = 1; i <= 3; i++) { (async function(){// asynchronous operation function since isTierAvailable is an asynchronous function
-                if (await isTierAvailable(i)) { // waits for the isTierAvailable function to return a value
-                    htmlText = `<a href="reserve?tier=${i}">Reserve</a>`;   // Make the button redirect to the reserve page with the tier number
-                } else {
-                    htmlText = '<a href="#">All Slots Full</a>';    // Make the button without a redirect
-                    document.getElementById(`tier${i}MainBtn`).classList.add('border-no-active');   // Add a class to make the button look inactive (gray)
-                }
-                document.getElementById(`tier${i}MainBtn`).innerHTML = htmlText;    // Update the buttons with the new html (buttons)
-            })();// <-- parentheses to call the function immediately (the async operation)
+            for (let i = 1; i <= 3; i++) {
+                (async function () {// asynchronous operation function since isTierAvailable is an asynchronous function
+                    if (await isTierAvailable(i)) { // waits for the isTierAvailable function to return a value
+                        htmlText = `<a href="reserve?tier=${i}">Reserve</a>`;   // Make the button redirect to the reserve page with the tier number
+                    } else {
+                        htmlText = '<a href="#">All Slots Full</a>';    // Make the button without a redirect
+                        document.getElementById(`tier${i}MainBtn`).classList.add('border-no-active');   // Add a class to make the button look inactive (gray)
+                    }
+                    document.getElementById(`tier${i}MainBtn`).innerHTML = htmlText;    // Update the buttons with the new html (buttons)
+                })();// <-- parentheses to call the function immediately (the async operation)
             }
         }
 
@@ -401,16 +402,36 @@ function isWithinOneHour(date) {
                     // The page was redirected from the button with id 'tier i' and default the select to that tier
                     document.getElementById('tierSelect').value = `tier${i}`;
                 }
-            }  
+            }
 
             // Select tier based on image click
-            $('.tier-image-container img').on('click', function() {
+            $('.tier-image-container img').on('click', function () {
                 let tierLabel = $(this).next('.tier-label').text(); // Get the tier label of the clicked image
                 let tierNumber = tierLabel.match(/\d+/)[0]; // Gets tier number from label
-                document.getElementById('tierSelect').value = `tier${tierNumber}`;
+                const tierSelect = document.getElementById('tierSelect');
+
+                // Set flag to prevent change event listener from firing
+                if (typeof isChangingTierProgrammatically !== 'undefined') {
+                    isChangingTierProgrammatically = true;
+                }
+
+                tierSelect.value = `tier${tierNumber}`;
+
+                // Reset flag
+                if (typeof isChangingTierProgrammatically !== 'undefined') {
+                    isChangingTierProgrammatically = false;
+                }
+
+                // Directly call the clearing and repopulation functions
+                if (typeof clearSelections === 'function') {
+                    clearSelections();
+                }
+                if (typeof checkSelectionAndPopulateTimeBlocks === 'function') {
+                    checkSelectionAndPopulateTimeBlocks();
+                }
             });
 
-            if (is_manager){ // if manager, then allow to edit fields
+            if (is_manager) { // if manager, then allow to edit fields
                 document.querySelector('div.reservation-form-fields-container input[name="name"]').readOnly = false;
                 document.querySelector('div.reservation-form-fields-container input[name="email"]').readOnly = false;
             }
@@ -422,7 +443,7 @@ function isWithinOneHour(date) {
                 document.querySelector('div.reservation-form-fields-container input[name="email"]').disabled = true;
                 $('.reservation-form-fields-container').hide();
             }
-            
+
         }
 
         // To execute this code only when user is on the /search page
@@ -437,7 +458,7 @@ function isWithinOneHour(date) {
 
         // To execute this code only when user is on the /profile page
         if (window.location.pathname === '/profile') {
-        
+
 
             if (!getLogged()) {
                 window.location.href = '/';
@@ -453,8 +474,8 @@ function isWithinOneHour(date) {
             if (img_url !== "") {
                 var profileImage = document.getElementById('profileImage');
                 profileImage.src = img_url;
-            
-                profileImage.onerror = function() {
+
+                profileImage.onerror = function () {
                     this.src = 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png';
                 };
             }
@@ -481,13 +502,13 @@ function isWithinOneHour(date) {
                     mainProfile.style.marginTop = '-95px';
                 }
             }
-            
+
             document.getElementById('userBio').innerText = getBioMsg();
             let role = "Member";
             if (is_manager) {
                 role = "Manager";
                 document.querySelector('.manager-container').style.display = 'block';
-            } 
+            }
             document.getElementById('roleTag').innerText = role;
         }
 
@@ -500,38 +521,38 @@ function isWithinOneHour(date) {
             }
         }
 
-        
-	    
-	    //smoothscroll
-	    $('.scroll-to-section a[href^="#"]').on('click', function (e) {
-	        e.preventDefault();
-	        $(document).off("scroll");
-	        
-	        $('.scroll-to-section a').each(function () {
-	            $(this).removeClass('active');
-	        })
-	        $(this).addClass('active');
-	      
-	        var target = this.hash,
-	        menu = target;
-	       	var target = $(this.hash);
-	        $('html, body').stop().animate({
-	            scrollTop: (target.offset().top) - 79
-	        }, 500, 'swing', function () {
-	            window.location.hash = target;
-	            $(document).on("scroll", onScroll);
-	        });
-	    });
+
+
+        //smoothscroll
+        $('.scroll-to-section a[href^="#"]').on('click', function (e) {
+            e.preventDefault();
+            $(document).off("scroll");
+
+            $('.scroll-to-section a').each(function () {
+                $(this).removeClass('active');
+            })
+            $(this).addClass('active');
+
+            var target = this.hash,
+                menu = target;
+            var target = $(this.hash);
+            $('html, body').stop().animate({
+                scrollTop: (target.offset().top) - 79
+            }, 500, 'swing', function () {
+                window.location.hash = target;
+                $(document).on("scroll", onScroll);
+            });
+        });
 
 
         // Within /profile page
         let logoutBtn = document.getElementById('logoutBtn');
         if (logoutBtn) {
-            $('#logoutBtn').on('click', function(event) {
+            $('#logoutBtn').on('click', function (event) {
                 event.preventDefault(); // Prevent default anchor behavior
 
                 // ==== Placeholder: Logic to logout user ====
-               alert('Logging out...');
+                alert('Logging out...');
                 $.post('/log-out'); //kinda weird but it works
                 window.location.href = '/?login=out'; // Redirect to home page
             });
@@ -539,7 +560,7 @@ function isWithinOneHour(date) {
 
 
 
-	}); // $(document).ready end
+    }); // $(document).ready end
 
     // Function to check if a tier is available
     async function isTierAvailable(tierNumber) {
@@ -547,60 +568,60 @@ function isWithinOneHour(date) {
         await $.ajax({
             url: 'tier-slots',
             type: 'POST',
-            data: { tier_num: tierNumber},
+            data: { tier_num: tierNumber },
             async: true,  // Make the request synchronous
-            success: function(data, status) {
+            success: function (data, status) {
                 if (status === 'success') {
                     isAvailable = data.isAvail;
                 }
             },
-            error: function() {
+            error: function () {
                 //no errors :)
             }
         });
-        
+
         return isAvailable;
         //return isUnavailable;
     }
-    
-
-	function onScroll(event){
-	    var scrollPos = $(document).scrollTop();
-	    $('.nav a').each(function () {
-	        var currLink = $(this);
-	        var refElement = $(currLink.attr("href"));
-	        if (refElement.position().top <= scrollPos && refElement.position().top + refElement.height() > scrollPos) {
-	            $('.nav ul li a').removeClass("active");
-	            currLink.addClass("active");
-	        }
-	        else{
-	            currLink.removeClass("active");
-	        }
-	    });
-	}
 
 
-	// Page loading animation
-	$(window).on('load', function() {
-		if($('.cover').length){
-			$('.cover').parallax({
-				imageSrc: $('.cover').data('image'),
-				zIndex: '1'
-			});
-		}
+    function onScroll(event) {
+        var scrollPos = $(document).scrollTop();
+        $('.nav a').each(function () {
+            var currLink = $(this);
+            var refElement = $(currLink.attr("href"));
+            if (refElement.position().top <= scrollPos && refElement.position().top + refElement.height() > scrollPos) {
+                $('.nav ul li a').removeClass("active");
+                currLink.addClass("active");
+            }
+            else {
+                currLink.removeClass("active");
+            }
+        });
+    }
 
-		$("#preloader").animate({
-			'opacity': '0'
-		}, 600, function(){
-			setTimeout(function(){
-				$("#preloader").css("visibility", "hidden").fadeOut();
-			}, 300);
-		});
-	});
 
-	
+    // Page loading animation
+    $(window).on('load', function () {
+        if ($('.cover').length) {
+            $('.cover').parallax({
+                imageSrc: $('.cover').data('image'),
+                zIndex: '1'
+            });
+        }
 
-	const dropdownOpener = $('.main-nav ul.nav .has-sub > a');
+        $("#preloader").animate({
+            'opacity': '0'
+        }, 600, function () {
+            setTimeout(function () {
+                $("#preloader").css("visibility", "hidden").fadeOut();
+            }, 300);
+        });
+    });
+
+
+
+    const dropdownOpener = $('.main-nav ul.nav .has-sub > a');
 
     // Open/Close Submenus
     if (dropdownOpener.length) {
@@ -705,7 +726,7 @@ function showAvailableSeats() {
             const seat = document.createElement('button');
             seat.textContent = `Seat ${i}`;
             seat.classList.add('seat', 'available');
-            seat.onclick = function() {
+            seat.onclick = function () {
                 showForm(); // Function to show the reservation form
             };
             tierDiv.appendChild(seat);
@@ -723,10 +744,10 @@ function showForm() {
 /* Service */
 
 
-document.addEventListener("DOMContentLoaded", function() {
+document.addEventListener("DOMContentLoaded", function () {
     const serviceContent = document.getElementById("serviceContent");
 
-    document.getElementById("printFile").addEventListener("click", function() {
+    document.getElementById("printFile").addEventListener("click", function () {
         serviceContent.innerHTML = `
         <div class="print-file" id="printFile">
             <h2>Print a File</h2>
@@ -743,7 +764,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
 
 
-    document.getElementById("orderFood").addEventListener("click", function() {
+    document.getElementById("orderFood").addEventListener("click", function () {
         serviceContent.innerHTML = `
             <div class = "food-order">
             <h2>Order Food</h2>
@@ -774,9 +795,9 @@ document.addEventListener("DOMContentLoaded", function() {
             </div>
         `;
     });
-    
 
-    document.getElementById("litecoinShop").addEventListener("click", function() {
+
+    document.getElementById("litecoinShop").addEventListener("click", function () {
         serviceContent.innerHTML = `
         <div class="litecoin-shop" id="litecoinShop">
             <h2>Litecoin Shop</h2>
@@ -801,23 +822,23 @@ document.addEventListener("DOMContentLoaded", function() {
     });
 });
 
-document.addEventListener("DOMContentLoaded", function() {
+document.addEventListener("DOMContentLoaded", function () {
     var fileInput = document.querySelector(".file-input");
     var dropArea = document.querySelector(".file-drop-area");
     var fileMsg = document.querySelector(".file-msg");
 
-    dropArea.addEventListener("dragover", function(e) {
+    dropArea.addEventListener("dragover", function (e) {
         e.preventDefault();
         dropArea.classList.add("active");
         fileMsg.textContent = "Release to upload files";
     });
 
-    dropArea.addEventListener("dragleave", function(e) {
+    dropArea.addEventListener("dragleave", function (e) {
         dropArea.classList.remove("active");
         fileMsg.textContent = "or drag and drop files here";
     });
 
-    dropArea.addEventListener("drop", function(e) {
+    dropArea.addEventListener("drop", function (e) {
         e.preventDefault();
         dropArea.classList.remove("active");
         fileInput.files = e.dataTransfer.files;
@@ -826,7 +847,7 @@ document.addEventListener("DOMContentLoaded", function() {
         fileMsg.textContent = filesList || "or drag and drop files here";
     });
 
-    fileInput.addEventListener("change", function() {
+    fileInput.addEventListener("change", function () {
         // Assuming you want to list the file names
         var filesList = Array.from(fileInput.files).map(file => file.name).join(", ");
         fileMsg.textContent = filesList || "or drag and drop files here";
@@ -859,16 +880,16 @@ function togglePopup(popup) {
 
     if (popup.style.display === "block") {
         popup.style.display = "none";
-        body.classList.remove("body-no-scroll"); 
+        body.classList.remove("body-no-scroll");
     } else {
         popup.style.display = "block";
-        body.classList.add("body-no-scroll"); 
+        body.classList.add("body-no-scroll");
 
         popup.style.pointerEvents = "all";
     }
 }
 
-document.addEventListener("DOMContentLoaded", function() {
+document.addEventListener("DOMContentLoaded", function () {
     let loginBtn = document.getElementById('loginBtn');
     let loginPopup = document.getElementById('loginPopup');
     let createAccountPopup = document.getElementById('createAccountPopup');
@@ -877,24 +898,24 @@ document.addEventListener("DOMContentLoaded", function() {
     let createAccountLink = document.getElementById('createAccountLink');
     let loginLink = document.getElementById('loginLink');
     let forms = document.querySelectorAll('form');
-    
+
     // Setup email validation for all email inputs
     setupEmailValidation();
 
     // Show the login popup when login button is clicked
-    if(loginBtn) {
-        loginBtn.addEventListener('click', function(event) {
+    if (loginBtn) {
+        loginBtn.addEventListener('click', function (event) {
             event.preventDefault(); // Prevent default anchor behavior
             togglePopup(loginPopup);
         });
     }
 
     // Close popups when close button is clicked
-    closeBtns.forEach(function(btn) {
-        btn.addEventListener('click', function(event) {
+    closeBtns.forEach(function (btn) {
+        btn.addEventListener('click', function (event) {
             event.preventDefault(); // Prevent default anchor behavior
             togglePopup(this.closest('.login-popup') || this.closest('.create-account-popup') || this.closest('.confirmation-popup'));
-            
+
             // clears the form within the popup div when close button is clicked
             // Find the closest div and then find the form within that div
             let closestDiv = this.closest('div');
@@ -907,16 +928,16 @@ document.addEventListener("DOMContentLoaded", function() {
             }
         });
     });
-    
+
 
     // Show the create account popup when "Create here" is clicked
-    createAccountLink.addEventListener('click', function(event) {
+    createAccountLink.addEventListener('click', function (event) {
         event.preventDefault(); // Prevent default anchor behavior
         togglePopup(loginPopup); // Close the login popup
         togglePopup(createAccountPopup); // Open the create account popup
     });
 
-    loginLink.addEventListener('click', function(event) {
+    loginLink.addEventListener('click', function (event) {
         event.preventDefault(); // Prevent default anchor behavior
         togglePopup(createAccountPopup); // Close the create account popup
         togglePopup(loginPopup); // Open the login popup
@@ -929,7 +950,7 @@ document.addEventListener("DOMContentLoaded", function() {
         let h4Element = document.querySelector('#confirmationPopup h4');
 
         // Add an event listener for the form's submit event
-        reservationForm.addEventListener('submit', function(event) {
+        reservationForm.addEventListener('submit', function (event) {
             // Prevent the form from being submitted
             event.preventDefault();
 
@@ -943,65 +964,65 @@ document.addEventListener("DOMContentLoaded", function() {
                     // Replace the HTML of the h4 element
                     h4Element.innerHTML = 'Proceed to Edit Reservation';
                     // Show the confirmation popup
-    
+
                     // Select the #timeBlocksContainer div
-                    
+
                     let divElement = document.querySelector('#timeBlocksContainer');
 
                     // Select all child elements within the div
                     let childElements = divElement.querySelectorAll('*');
                     let time = null;
                     // Loop through the child elements and check their color
-                    childElements.forEach(function(childElement) {
+                    childElements.forEach(function (childElement) {
                         let blockElements = childElement.querySelectorAll('button');
-                        blockElements.forEach(function(blockElement) {
+                        blockElements.forEach(function (blockElement) {
                             if (compareBackgroundColorHex(blockElement, "#4CAF50")) { // rgb(76, 175, 80) is the RGB equivalent of #4CAF50
                                 time = blockElement.innerText;
                             }
                         });
                     });
-                    
-    
-    
+
+
+
                     // seats
                     divElement = document.querySelector('#seatsContainer');
                     // Select all child elements within the div
                     childElements = divElement.querySelectorAll('*');
                     let seat = null;
-                    childElements.forEach(function(childElement) {
+                    childElements.forEach(function (childElement) {
                         let blockElements = childElement.querySelectorAll('button');
-                        blockElements.forEach(function(blockElement) {
+                        blockElements.forEach(function (blockElement) {
                             if (compareBackgroundColorHex(blockElement, "#FFFFFF")) { // rgb(76, 175, 80) is the RGB equivalent of #4CAF50
                                 seat = blockElement.innerText;
                             }
                         });
-                        
+
                     });
-    
+
                     // Select the dropdowns
                     let tierSelect = document.querySelector('#tierSelect');
                     let daySelect = document.querySelector('#daySelect');
-    
+
                     // Get the selected values
                     let selectedTier = tierSelect.value.match(/\d+/)[0]; // gets integer part only
                     let selectedDay = daySelect.value;
-    
+
                     console.log('Selected Tier:', selectedTier);
                     console.log('Selected Day:', selectedDay);
-    
+
                     // Get the input values
                     let reserveUsername = reservationForm.elements['name'].value;
                     let reserveEmail = reservationForm.elements['email'].value;
-    
-                    if (getIsManager()){
+
+                    if (getIsManager()) {
                         if (reserveUsername == "") {
                             reserveUsername = "Walk-in";
                         }
-                        if ( reserveEmail == "") {
+                        if (reserveEmail == "") {
                             reserveEmail = "Walk-in";
                         }
                     }
-                    
+
                     h4Element.insertAdjacentHTML('afterend', `<p>Username: ${reserveUsername}</p><p>Email: ${reserveEmail}</p><p>Selected Tier: ${selectedTier}</p><p>Selected Day: ${selectedDay}</p><p>Selected Time/s: ${time}</p><p>Selected Seat: ${seat}</p>`);
                     // replace values of the hidden inputs
                     reservationForm.elements["submitType"].value = "edit";
@@ -1031,7 +1052,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     // Select all child elements within the div
                     let childElements = divElement.querySelectorAll('*');
                     let time = "";
-                    childElements.forEach(function(childElement) {
+                    childElements.forEach(function (childElement) {
                         if (compareBackgroundColorHex(childElement, "#FFFFFF")) {
                             time = time + childElement.innerText + " ";
                         }
@@ -1043,14 +1064,14 @@ document.addEventListener("DOMContentLoaded", function() {
                     // Select all child elements within the div
                     childElements = divElement.querySelectorAll('*');
                     let seat = null;
-                    childElements.forEach(function(childElement) {
+                    childElements.forEach(function (childElement) {
                         let blockElements = childElement.querySelectorAll('button');
-                        blockElements.forEach(function(blockElement) {
+                        blockElements.forEach(function (blockElement) {
                             if (compareBackgroundColorHex(blockElement, "#FFFFFF")) { // rgb(76, 175, 80) is the RGB equivalent of #4CAF50
                                 seat = blockElement.innerText;
                             }
                         });
-                        
+
                     });
 
                     // Select the dropdowns
@@ -1068,15 +1089,15 @@ document.addEventListener("DOMContentLoaded", function() {
                     let reserveUsername = reservationForm.elements['name'].value;
                     let reserveEmail = reservationForm.elements['email'].value;
 
-                    if (getIsManager()){
+                    if (getIsManager()) {
                         if (reserveUsername == "") {
                             reserveUsername = "Walk-in";
                         }
-                        if ( reserveEmail == "") {
+                        if (reserveEmail == "") {
                             reserveEmail = "Walk-in";
                         }
                     }
-                    
+
                     h4Element.insertAdjacentHTML('afterend', `<p>Username: ${reserveUsername}</p><p>Email: ${reserveEmail}</p><p>Selected Tier: ${selectedTier}</p><p>Selected Day: ${selectedDay}</p><p>Selected Time/s: ${time}</p><p>Selected Seat: ${seat}</p>`);
                     // replace values of the hidden inputs
                     /* <input type="hidden" name="selectedTier" id="selectedTier">
@@ -1102,8 +1123,8 @@ document.addEventListener("DOMContentLoaded", function() {
         let deleteButton = document.getElementById('deleteButtonRes');
 
         // Add an event listener for the delete button's click event
-        deleteButton.addEventListener('click', function(event) {
-            
+        deleteButton.addEventListener('click', function (event) {
+
 
             if (logged) {
 
@@ -1120,14 +1141,14 @@ document.addEventListener("DOMContentLoaded", function() {
                 let childElements = divElement.querySelectorAll('*');
                 let time = null;
                 // Loop through the child elements and check their color
-                childElements.forEach(function(childElement) {
+                childElements.forEach(function (childElement) {
                     let blockElements = childElement.querySelectorAll('button');
-                    blockElements.forEach(function(blockElement) {
+                    blockElements.forEach(function (blockElement) {
                         if (compareBackgroundColorHex(blockElement, "#4CAF50")) { // rgb(76, 175, 80) is the RGB equivalent of #4CAF50
                             time = blockElement.innerText;
                         }
                     });
-                    
+
                 });
 
 
@@ -1136,14 +1157,14 @@ document.addEventListener("DOMContentLoaded", function() {
                 // Select all child elements within the div
                 childElements = divElement.querySelectorAll('*');
                 let seat = null;
-                childElements.forEach(function(childElement) {
+                childElements.forEach(function (childElement) {
                     let blockElements = childElement.querySelectorAll('button');
-                    blockElements.forEach(function(blockElement) {
+                    blockElements.forEach(function (blockElement) {
                         if (compareBackgroundColorHex(blockElement, "#FFFFFF")) { // rgb(76, 175, 80) is the RGB equivalent of #4CAF50
                             seat = blockElement.innerText;
                         }
                     });
-                    
+
                 });
 
                 // Select the dropdowns
@@ -1162,10 +1183,10 @@ document.addEventListener("DOMContentLoaded", function() {
                 const details = unavailableTimeSlots[time];
                 const delUsername = details.name;
                 const delEmail = details.email;
-                
+
                 h4Element.insertAdjacentHTML('afterend', `<p>Username: ${delUsername}</p><p>Email: ${delEmail}</p><p>Selected Tier: ${selectedTier}</p><p>Selected Day: ${selectedDay}</p><p>Selected Time: ${time}</p><p>Selected Seat: ${seat}</p>`);
 
-                
+
                 reservationForm.elements["submitType"].value = "delete";
                 reservationForm.elements['selectedTier'].value = selectedTier;
                 reservationForm.elements['selectedDay'].value = selectedDay;
@@ -1184,17 +1205,17 @@ document.addEventListener("DOMContentLoaded", function() {
         // Select the confirmation button
         let confirmationButton = document.getElementById('confirm-confirmation');
         // Add an event listener for the confirmation button's click event
-        confirmationButton.addEventListener('click', function(event) {
+        confirmationButton.addEventListener('click', function (event) {
             // Prevent the button's default action
             event.preventDefault();
 
             // Submit the form manually
             if (submitBool == true) {
                 submitBool = false;
-                reservationForm.submit();   
+                reservationForm.submit();
             } else {
-                reservationForm.submit();   
-               // window.location.href = '/reserve?delete=true';
+                reservationForm.submit();
+                // window.location.href = '/reserve?delete=true';
                 // for delete popup function
             }
         });
@@ -1203,12 +1224,12 @@ document.addEventListener("DOMContentLoaded", function() {
         let cancelButton = document.getElementById('cancel-confirmation');
 
         // Add an event listener for the cancel button's click event
-        cancelButton.addEventListener('click', function(event) {
+        cancelButton.addEventListener('click', function (event) {
             submitBool = false;
             // Prevent the button's default action
             event.preventDefault();
 
-            
+
             togglePopup(confirmationPopup);
 
             // clears confirmation popup details
@@ -1220,7 +1241,7 @@ document.addEventListener("DOMContentLoaded", function() {
             let pElements = divElement.querySelectorAll('p');
 
             // Loop through the p elements and remove each one
-            pElements.forEach(function(pElement) {
+            pElements.forEach(function (pElement) {
                 pElement.remove();
             });
         });
@@ -1228,9 +1249,9 @@ document.addEventListener("DOMContentLoaded", function() {
         // Select the close button
         let closeButton = document.querySelector('#confirmationPopup .close');
         // Add an event listener for the close button's click event
-        closeButton.addEventListener('click', function(event) {
+        closeButton.addEventListener('click', function (event) {
             submitBool = false;
-            
+
             // Prevent the button's default action
             event.preventDefault();
 
@@ -1246,7 +1267,7 @@ document.addEventListener("DOMContentLoaded", function() {
             let pElements = divElement.querySelectorAll('p');
 
             // Loop through the p elements and remove each one
-            pElements.forEach(function(pElement) {
+            pElements.forEach(function (pElement) {
                 pElement.remove();
             });
         });
@@ -1272,7 +1293,7 @@ document.addEventListener('DOMContentLoaded', () => {
         //loadReservationDetails();
         lockSelections();
     }
-    
+
 });
 
 function loadReservationDetails() {
@@ -1342,7 +1363,7 @@ function populateTimeBlocks(selectedTimes = []) {
                 }
             } else {
                 // For reserve.html, keep the time blocks interactive
-                timeBlock.addEventListener('click', function() {
+                timeBlock.addEventListener('click', function () {
                     // Toggle selection logic here
                 });
             }
@@ -1378,7 +1399,7 @@ function fetchReservationDetails() {
 
 async function checkLogin() {
     let form = $('form[name="login"]'); // Selects the form with the name 'login'
-    return await checkCredentials(form,'Login');
+    return await checkCredentials(form, 'Login');
 }
 
 // make the funciton to be async with async keyword (required by await keyword)
@@ -1386,15 +1407,15 @@ async function checkLogin() {
 // ^^ supports for asynchronous operations --- checkLogin() is assumed to be a function that returns a Promise. This Promise represents the ongoing AJAX request to check the login credentials.
 // ^^ The .then(valid => { if (valid) this.submit(); }) part is a Promise chain. When the Promise returned by checkLogin() resolves, the function passed to .then() is called with the resolved value. 
 // ^^ If the resolved value (valid) is truthy, the form is manually submitted with this.submit().
-async function checkCredentials(form,prompt) {
-    
+async function checkCredentials(form, prompt) {
+
     let username = form.find('input[name="username"]').val(); // Gets the value of the input with the name 'username'
     let password = form.find('input[name="password"]').val(); // Gets the value of the input with the name 'password'
-    
+
     let valid = false;
     let user = null;
 
-    try {  
+    try {
         // uses await to wait for the response from the server instead of forcing synchronousity
         let response = await $.ajax({   // returns a JSON with user element object
             url: '/check-login',    // basically to check username and password field credentials
@@ -1410,7 +1431,7 @@ async function checkCredentials(form,prompt) {
         console.error('Error:', error);
     }
 
-    window.alert(valid ? prompt+" successful" : prompt+' failed');
+    window.alert(valid ? prompt + " successful" : prompt + ' failed');
 
     return valid;
 }
@@ -1418,11 +1439,11 @@ async function checkCredentials(form,prompt) {
 // Setup email validation for all email inputs
 function setupEmailValidation() {
     const emailRegex = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
-    
+
     // Find all email inputs
     const emailInputs = document.querySelectorAll('input[type="email"], input[name="email"], input[id="AccountEmail"]');
-    
-    emailInputs.forEach(function(emailInput) {
+
+    emailInputs.forEach(function (emailInput) {
         // Find or create error message element
         let errorMessage = emailInput.nextElementSibling;
         if (!errorMessage || !errorMessage.classList.contains('email-error-message')) {
@@ -1432,17 +1453,17 @@ function setupEmailValidation() {
             errorMessage.textContent = 'Invalid email format';
             emailInput.parentNode.insertBefore(errorMessage, emailInput.nextSibling);
         }
-        
+
         // Validate on input
-        emailInput.addEventListener('input', function(e) {
+        emailInput.addEventListener('input', function (e) {
             const value = e.target.value.trim();
-            
+
             if (value === '') {
                 errorMessage.style.display = 'none';
                 emailInput.style.borderColor = '';
                 return;
             }
-            
+
             if (!emailRegex.test(value)) {
                 errorMessage.style.display = 'block';
                 emailInput.style.borderColor = '#db3636';
@@ -1451,17 +1472,17 @@ function setupEmailValidation() {
                 emailInput.style.borderColor = '';
             }
         });
-        
+
         // Validate on blur
-        emailInput.addEventListener('blur', function(e) {
+        emailInput.addEventListener('blur', function (e) {
             const value = e.target.value.trim();
-            
+
             if (value === '') {
                 errorMessage.style.display = 'none';
                 emailInput.style.borderColor = '';
                 return;
             }
-            
+
             if (!emailRegex.test(value)) {
                 errorMessage.style.display = 'block';
                 emailInput.style.borderColor = '#db3636';
@@ -1477,7 +1498,7 @@ function setupEmailValidation() {
 function validateCreateUser() {
     // Get form values
     let form = $('form[name="createUser"]');
-    
+
     return validateUserCreateCredentials(form);
 }
 
@@ -1485,7 +1506,7 @@ function validateCreateUser() {
 function validateCreateUserM() {
     // Get form values
     let form = $('form[name="createUserM"]');
-    
+
     return validateUserCreateCredentials(form);
 }
 
@@ -1531,14 +1552,14 @@ function validateUserCreateCredentials(form) {
     return true;
 }
 
-async function checkCreateUser(){
+async function checkCreateUser() {
     let form = $('form[name="createUser"]'); // Selects the form with the name 'createUser'
     let is_manager = false;
 
     return await checkCreateNewAccount(form, is_manager);
 }
 
-async function checkCreateFromManager(){
+async function checkCreateFromManager() {
     let form = $('form[name="createUserM"]'); // Selects the form with the name 'createUser'
     let account_type = form.find('select[name="accountType"]').val(); // Gets the value of the input with the name 'accountType'
     let is_manager = (account_type == "manager");
@@ -1546,7 +1567,7 @@ async function checkCreateFromManager(){
     return await checkCreateNewAccount(form, is_manager);
 }
 
-async function checkCreateNewAccount(form, is_manager){
+async function checkCreateNewAccount(form, is_manager) {
     let username = form.find('input[name="newUsername"]').val(); // Gets the value of the input with the name 'newUsername'
     let email = form.find('input[name="email"]').val(); // Gets the value of the input with the name 'email'
     let displayname = form.find('input[name="displayName"]').val(); // Gets the value of the input with the name 'displayName'
@@ -1570,7 +1591,7 @@ async function checkCreateAccount(data) {
     let reason = "Account Creation Failed";
 
     // will String and valid boolean; the String is used in window.alert
-    try {  
+    try {
         // uses await to wait for the response from the server instead of forcing synchronousity
         let response = await $.ajax({   // returns a JSON with user element object
             url: '/create-account',
@@ -1587,7 +1608,7 @@ async function checkCreateAccount(data) {
     }
 }
 
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     var editBtn = document.getElementById('editProfileBtn');
     var displayName = document.getElementById('displayName');
     var userBio = document.getElementById('userBio');
@@ -1605,19 +1626,19 @@ document.addEventListener('DOMContentLoaded', function() {
     var editing = false;
 
     function toggleEditMode() {
-        if(document.getElementById('displayName')) {
+        if (document.getElementById('displayName')) {
             displayName = document.getElementById('displayName');
         }
-        
+
         editing = !editing;
         userBio.contentEditable = editing;
-        displayName.contentEditable = editing;  
+        displayName.contentEditable = editing;
 
         if (editing) {
             addedDisplay = false;
-            if(getDisplay()){
+            if (getDisplay()) {
                 displayName.focus();
-            }else{
+            } else {
                 addDisplayContainer.innerHTML = `
                     <button class="add-display" id="addDisplayBtn" onclick="updateUsernameContainer()">
                     <li class="fa fa-plus"></li> Add Display Name
@@ -1626,44 +1647,44 @@ document.addEventListener('DOMContentLoaded', function() {
             displayName.classList.add('editable');
             userBio.classList.add('editable');
             editIcon.className = 'fa fa-check';
-            imageOverlay.classList.add('cursor-pointer'); 
-            coverOverlay.classList.add('cursor-pointer'); 
-        } else {  
+            imageOverlay.classList.add('cursor-pointer');
+            coverOverlay.classList.add('cursor-pointer');
+        } else {
             addedDisplay = false;
             addDisplayContainer.innerHTML = ``;
             displayName.classList.remove('editable');
             userBio.classList.remove('editable');
             editIcon.className = 'fa fa-pencil';
-            imageOverlay.classList.remove('cursor-pointer'); 
-            coverOverlay.classList.remove('cursor-pointer'); 
+            imageOverlay.classList.remove('cursor-pointer');
+            coverOverlay.classList.remove('cursor-pointer');
             console.log(getDisplay()); //important for some reason; breaks otherwise
-        }    
+        }
         profileImageContainer.classList.toggle('with-overlay', editing);
         coverImageContainer.classList.toggle('with-overlay', editing);
     }
 
     var displayNameMaxLength = 25;
     var userBioMaxLength = 255;
-    
+
     // Pattern for displayName: only letters, numbers, and special characters @$!%*?& 
     var displayNamePattern = /^[A-Za-z\d@$!%*?&\s]*$/;
     // Pattern for bio: only letters, numbers, spaces, and special characters @$!%*?&
     var bioPattern = /^[A-Za-z\d@$!%*?&\s]*$/;
-    
+
     // Prevent input if it would exceed maxlength (but allow deletion and other non-insert operations)
-    displayName.addEventListener('beforeinput', function(e) {
+    displayName.addEventListener('beforeinput', function (e) {
         // Allow deletion, formatting, and other non-insert operations
-        if (e.inputType === 'deleteContentBackward' || 
-            e.inputType === 'deleteContentForward' || 
+        if (e.inputType === 'deleteContentBackward' ||
+            e.inputType === 'deleteContentForward' ||
             e.inputType === 'deleteByDrag' ||
             e.inputType === 'deleteByCut' ||
             e.inputType.startsWith('format')) {
             return;
         }
-        
+
         var currentLength = displayName.textContent.length;
         var inputLength = 0;
-        
+
         if (e.inputType === 'insertText' || e.inputType === 'insertCompositionText') {
             inputLength = e.data ? e.data.length : 1;
         } else if (e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop') {
@@ -1680,20 +1701,20 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
             inputLength = 1;
         }
-        
+
         // Only prevent if adding would exceed maxlength
         if (currentLength + inputLength > displayNameMaxLength) {
             e.preventDefault();
             return false;
         }
     });
-    
-    displayName.addEventListener('keypress', function(e) {
+
+    displayName.addEventListener('keypress', function (e) {
         // Allow backspace, delete, arrow keys, etc.
         if (e.key === 'Backspace' || e.key === 'Delete' || e.key.startsWith('Arrow') || e.key === 'Tab') {
             return;
         }
-        
+
         if (displayName.textContent.length >= displayNameMaxLength) {
             e.preventDefault();
             return false;
@@ -1705,28 +1726,28 @@ document.addEventListener('DOMContentLoaded', function() {
             return false;
         }
     });
-    
+
     // Check length after input (for paste, drag-drop, etc.) - only truncate length, don't sanitize pattern
-    displayName.addEventListener('input', function(e) {
+    displayName.addEventListener('input', function (e) {
         if (displayName.textContent.length > displayNameMaxLength) {
             displayName.textContent = displayName.textContent.substring(0, displayNameMaxLength);
         }
     });
 
     // Prevent input if it would exceed maxlength (but allow deletion and other non-insert operations)
-    userBio.addEventListener('beforeinput', function(e) {
+    userBio.addEventListener('beforeinput', function (e) {
         // Allow deletion, formatting, and other non-insert operations
-        if (e.inputType === 'deleteContentBackward' || 
-            e.inputType === 'deleteContentForward' || 
+        if (e.inputType === 'deleteContentBackward' ||
+            e.inputType === 'deleteContentForward' ||
             e.inputType === 'deleteByDrag' ||
             e.inputType === 'deleteByCut' ||
             e.inputType.startsWith('format')) {
             return;
         }
-        
+
         var currentLength = userBio.textContent.length;
         var inputLength = 0;
-        
+
         if (e.inputType === 'insertText' || e.inputType === 'insertCompositionText') {
             inputLength = e.data ? e.data.length : 1;
         } else if (e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop') {
@@ -1743,20 +1764,20 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
             inputLength = 1;
         }
-        
+
         // Only prevent if adding would exceed maxlength
         if (currentLength + inputLength > userBioMaxLength) {
             e.preventDefault();
             return false;
         }
     });
-    
-    userBio.addEventListener('keypress', function(e) {
+
+    userBio.addEventListener('keypress', function (e) {
         // Allow backspace, delete, arrow keys, etc.
         if (e.key === 'Backspace' || e.key === 'Delete' || e.key.startsWith('Arrow') || e.key === 'Tab') {
             return;
         }
-        
+
         if (userBio.textContent.length >= userBioMaxLength) {
             e.preventDefault();
             return false;
@@ -1768,33 +1789,33 @@ document.addEventListener('DOMContentLoaded', function() {
             return false;
         }
     });
-    
+
     // Check length after input (for paste, drag-drop, etc.) - only truncate length, don't sanitize pattern
-    userBio.addEventListener('input', function(e) {
+    userBio.addEventListener('input', function (e) {
         if (userBio.textContent.length > userBioMaxLength) {
             userBio.textContent = userBio.textContent.substring(0, userBioMaxLength);
         }
     });
 
-    displayName.addEventListener('keydown', function(e) {
+    displayName.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') {
             e.preventDefault();
         }
     });
 
-    userBio.addEventListener('keydown', function(e) {
+    userBio.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') {
             e.preventDefault();
         }
     });
 
-    editBtn.addEventListener('click', function(e) {
+    editBtn.addEventListener('click', function (e) {
         e.preventDefault();
         if (editing) {
             saveProfileChanges();
         }
         toggleEditMode();
-    });   
+    });
 
     function handleProfileImageUpload(e) {
         e.stopPropagation();
@@ -1804,7 +1825,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function handleCoverImageUpload(e) {
-        e.stopPropagation(); 
+        e.stopPropagation();
         if (editing) {
             coverImageInput.click();
         }
@@ -1813,10 +1834,10 @@ document.addEventListener('DOMContentLoaded', function() {
     imageOverlay.addEventListener('click', handleProfileImageUpload);
     coverOverlay.addEventListener('click', handleCoverImageUpload);
 
-    profileImageInput.addEventListener('change', function() {
+    profileImageInput.addEventListener('change', function () {
         if (this.files && this.files[0]) {
             var reader = new FileReader();
-            reader.onload = function(e) {
+            reader.onload = function (e) {
                 document.getElementById('profileImage').src = e.target.result;
                 document.getElementById('navbarProfileImage').src = e.target.result;
             };
@@ -1824,16 +1845,16 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    coverImageInput.addEventListener('change', function() {
+    coverImageInput.addEventListener('change', function () {
         if (this.files && this.files[0]) {
             var reader = new FileReader();
-            reader.onload = function(e) {
+            reader.onload = function (e) {
                 coverImageContainer.style.backgroundImage = 'url(' + e.target.result + ')';
             };
             reader.readAsDataURL(this.files[0]);
         }
     });
-    
+
 });
 
 var addedDisplay = false;
@@ -1842,7 +1863,7 @@ function updateUsernameContainer() {
     const usernameContainer = document.querySelector('.username-container');
     var addDisplayContainer = document.getElementById('addDisplayContainer');
 
-    if(usernameContainer){
+    if (usernameContainer) {
         addedDisplay = true;
         usernameContainer.innerHTML = `
             <div><h4 id="displayName" class="editable" contenteditable="true">Display Name</h4></div>
@@ -1853,12 +1874,12 @@ function updateUsernameContainer() {
 
         var displayName = document.getElementById('displayName');
 
-        displayName.addEventListener('keydown', function(e) {
+        displayName.addEventListener('keydown', function (e) {
             if (e.key === 'Enter') {
                 e.preventDefault();
             }
         });
-        
+
     } else {
         console.log("no container");
     }
@@ -1867,7 +1888,7 @@ function updateUsernameContainer() {
 function saveProfileChanges() {
     var displayName = '';
     var userBio = document.getElementById('userBio').innerText;
-    var username = getUsername(); 
+    var username = getUsername();
     var displayNameE = document.getElementById('displayName');
     const formData = new FormData();
 
@@ -1876,50 +1897,50 @@ function saveProfileChanges() {
     formData.append('profileImage', document.getElementById('profileImageInput').files[0]);
     formData.append('coverImage', document.getElementById('coverImageInput').files[0]);
 
-    if(getDisplay()){
+    if (getDisplay()) {
         addedDisplay = true;
     }
-    if(addedDisplay){
+    if (addedDisplay) {
         displayName = document.getElementById('displayName').innerText;
     }
-/*
-    if(addedDisplay){
-        displayName = document.getElementById('displayName').innerText;
-    } else {
-        console.log("save profile changes 1: " + getDisplay());
-        if (getDisplay()) {
+    /*
+        if(addedDisplay){
             displayName = document.getElementById('displayName').innerText;
+        } else {
+            console.log("save profile changes 1: " + getDisplay());
+            if (getDisplay()) {
+                displayName = document.getElementById('displayName').innerText;
+            }
         }
-    }
-*/
+    */
     const usernameContainer = document.querySelector('.username-container');
     const mainProfile = document.querySelector('.main-profile'); // Select the .main-profile element
 
-    if (displayName == '' ) {
+    if (displayName == '') {
         usernameContainer.innerHTML = `
             <div class="no-display"><h4>@</h4>
             <h4 id="userName" contenteditable="false">${username}</h4>
             </div>
         `;
-        
+
         if (mainProfile) {
             mainProfile.style.marginTop = '-90px';
         }
         addedDisplay = false;
     }
-   if(displayName != '' && displayNameE.classList.contains('editable')){
+    if (displayName != '' && displayNameE.classList.contains('editable')) {
         displayNameE.classList.remove('editable');
     }
 
     formData.append('displayName', displayName);
-   
+
     fetch('/update-profile', {
         method: 'POST',
         body: formData,
     })
-    .then(response => response.json())
-    .then(data => console.log(data))
-    .catch(error => console.error('Error:', error));
+        .then(response => response.json())
+        .then(data => console.log(data))
+        .catch(error => console.error('Error:', error));
 }
 
 // Account Tools
@@ -1927,18 +1948,18 @@ document.addEventListener('DOMContentLoaded', function () {
     let createBtn = document.getElementById('managerCreate');
     let popup = document.getElementById('managerCreatePopup');
     let closeBtn = popup.querySelector('.close');
-    
+
     if (createBtn) {
-      createBtn.addEventListener('click', function() {
-        togglePopup(popup);
-      });
+        createBtn.addEventListener('click', function () {
+            togglePopup(popup);
+        });
     }
-  
+
     if (closeBtn) {
-      closeBtn.addEventListener('click', function(e) {
-        e.preventDefault();
-        popup.style.display = 'none';
-      });
+        closeBtn.addEventListener('click', function (e) {
+            e.preventDefault();
+            popup.style.display = 'none';
+        });
     }
 
     let changePasswordBtn = document.getElementById('changePassword');
@@ -1947,13 +1968,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
     if (changePasswordBtn) {
-        changePasswordBtn.addEventListener('click', function() {
+        changePasswordBtn.addEventListener('click', function () {
             togglePopup(changePassPopup);
         });
     }
 
     if (changePassClose) {
-        changePassClose.addEventListener('click', function(e) {
+        changePassClose.addEventListener('click', function (e) {
             e.preventDefault();
             changePassPopup.style.display = 'none';
         });
@@ -1964,24 +1985,24 @@ document.addEventListener('DOMContentLoaded', function () {
     let deleteAccountClose = deleteAccountPopup.querySelector('.close');
 
     if (deleteAccountBtn) {
-        deleteAccountBtn.addEventListener('click', function() {
+        deleteAccountBtn.addEventListener('click', function () {
             togglePopup(deleteAccountPopup);
         });
     }
 
     if (deleteAccountClose) {
-        deleteAccountClose.addEventListener('click', function(e) {
+        deleteAccountClose.addEventListener('click', function (e) {
             e.preventDefault();
             deleteAccountPopup.style.display = 'none';
         });
     }
 
-    
+
     let modifyAccountPopup = document.getElementById('modifyAccountPopup');
     let modifyAccountClose = modifyAccountPopup.querySelector('.close');
 
     if (modifyAccountClose) {
-        modifyAccountClose.addEventListener('click', function(e) {
+        modifyAccountClose.addEventListener('click', function (e) {
             e.preventDefault();
             modifyAccountPopup.style.display = 'none';
         });
@@ -1989,11 +2010,11 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 
-  
-  
+
+
 // Delete Account Action
 function deleteAccount(username, email) {
-    
+
     if (delConfirmation()) {
         // Delete the account
         alert('Account deleted successfully');

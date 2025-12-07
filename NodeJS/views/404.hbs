@@ -6,6 +6,15 @@
 {{> header}}
 <!-- Header End -->
 
+<link rel="stylesheet" href="/assets/css/404.css">
+
+<!-- Cover Start -->
+<div class="cover-container" id="coverContainer">
+  <div class="cover-overlay" id="coverOverlay"></div>
+  <div class="cover-banner" id="coverBannerContainer"></div>
+</div>
+<!-- Cover End -->
+
 <!-- 404 Error Section Start -->
 <div class="error-container">
   <div class="error-content">
@@ -30,171 +39,4 @@
 
 {{> footer}}
 
-<style>
-  .error-container {
-    min-height: 70vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 60px 20px;
-    background: linear-gradient(135deg, #1f2122 0%, #27292a 100%);
-  }
-
-  .error-content {
-    text-align: center;
-    max-width: 600px;
-    width: 100%;
-  }
-
-  .error-icon {
-    font-size: 80px;
-    color: #db3636;
-    margin-bottom: 20px;
-    animation: pulse 2s infinite;
-  }
-
-  @keyframes pulse {
-    0%, 100% {
-      opacity: 1;
-      transform: scale(1);
-    }
-    50% {
-      opacity: 0.8;
-      transform: scale(1.05);
-    }
-  }
-
-  .error-title {
-    font-size: 120px;
-    font-weight: bold;
-    color: #db3636;
-    margin: 0;
-    line-height: 1;
-    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
-  }
-
-  .error-subtitle {
-    font-size: 32px;
-    color: #ffffff;
-    margin: 20px 0 10px 0;
-    font-weight: 600;
-  }
-
-  .error-message {
-    font-size: 20px;
-    color: #ffffff;
-    margin: 20px 0 10px 0;
-    font-weight: 500;
-  }
-
-  .error-description {
-    font-size: 16px;
-    color: #999;
-    margin: 10px 0 40px 0;
-    line-height: 1.6;
-  }
-
-  .error-actions {
-    display: flex;
-    gap: 15px;
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-
-  .error-button {
-    display: inline-block;
-    padding: 12px 30px;
-    background-color: #db3636;
-    color: #ffffff;
-    text-decoration: none;
-    border-radius: 25px;
-    font-size: 16px;
-    font-weight: 500;
-    transition: all 0.3s ease;
-    border: 2px solid #db3636;
-  }
-
-  .error-button:hover {
-    background-color: #c82333;
-    border-color: #c82333;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(219, 54, 54, 0.3);
-  }
-
-  .error-button-secondary {
-    display: inline-block;
-    padding: 12px 30px;
-    background-color: transparent;
-    color: #ffffff;
-    text-decoration: none;
-    border-radius: 25px;
-    font-size: 16px;
-    font-weight: 500;
-    transition: all 0.3s ease;
-    border: 2px solid #ffffff;
-  }
-
-  .error-button-secondary:hover {
-    background-color: #ffffff;
-    color: #1f2122;
-    transform: translateY(-2px);
-  }
-
-  @media (max-width: 768px) {
-    .error-title {
-      font-size: 80px;
-    }
-
-    .error-subtitle {
-      font-size: 24px;
-    }
-
-    .error-message {
-      font-size: 18px;
-    }
-
-    .error-icon {
-      font-size: 60px;
-    }
-
-    .error-actions {
-      flex-direction: column;
-    }
-
-    .error-button,
-    .error-button-secondary {
-      width: 100%;
-      max-width: 300px;
-    }
-  }
-</style>
-
-<script>
-  // Ensure preloader is hidden on 404 page - multiple fallbacks
-  (function() {
-    function hidePreloader() {
-      const preloader = document.getElementById('js-preloader');
-      if (preloader) {
-        preloader.classList.add('loaded');
-        setTimeout(function() {
-          preloader.style.display = 'none';
-          preloader.style.visibility = 'hidden';
-        }, 300);
-      }
-    }
-
-    // Try to hide immediately when DOM is ready
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', hidePreloader);
-    } else {
-      hidePreloader();
-    }
-
-    // Fallback: hide after window loads (or timeout)
-    window.addEventListener('load', hidePreloader);
-    
-    // Ultimate fallback: hide after 1 second regardless
-    setTimeout(hidePreloader, 1000);
-  })();
-</script>
-
+<script src="/assets/js/404.js"></script>

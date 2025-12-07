@@ -1,6 +1,6 @@
 const { json } = require("body-parser");
 
-function add(server, modules){
+function add(server, modules) {
   // establish all module constants
   const dbmodel = modules.dbmodel;
   const auth = modules.auth;
@@ -21,7 +21,7 @@ function add(server, modules){
   const upload = modules.upload;
 
 
-  server.post('/reserve', function(req, resp){
+  server.post('/reserve', function (req, resp) {
     console.log('Reserve post request received');
     let isPreselect = false;
     console.log("Reserve Mode: " + req.body.mode)
@@ -29,7 +29,7 @@ function add(server, modules){
       console.log('Preselecting reservation: ' + req.body.reservation);
       isPreselect = true;
       req.session.reservation = req.body.reservation;
-      resp.render('reserve',{
+      resp.render('reserve', {
         layout: 'index',
         title: 'TechLite - Reserve Your Seat',
         isPreselect: isPreselect
@@ -39,7 +39,7 @@ function add(server, modules){
     //change searchQuery based on mode: "all", "taken_false", "taken_true"
     let searchQuery;
     if (!isPreselect) {
-      switch(req.body.mode) {
+      switch (req.body.mode) {
         case "all": searchQuery = {
           cancelled_by: null,
           seats: Number(req.body.seat_num),
@@ -71,7 +71,7 @@ function add(server, modules){
           let reservationStr = req.session.reservation;
           req.session.reservation = null;
           console.log('Preselecting reservation (Sending): ' + reservationStr);
-          resp.send({reservation: reservationStr});
+          resp.send({ reservation: reservationStr });
           isPreselect = true;
         }; break;
       }
@@ -81,46 +81,46 @@ function add(server, modules){
       return;
     } else {
       let tierModel;
-      switch(Number(req.body.tier_num)){
-          case 1: tierModel = tier1_schedModel; break;
-          case 2: tierModel = tier2_schedModel; break;
-          case 3: tierModel = tier3_schedModel; break;
+      switch (Number(req.body.tier_num)) {
+        case 1: tierModel = tier1_schedModel; break;
+        case 2: tierModel = tier2_schedModel; break;
+        case 3: tierModel = tier3_schedModel; break;
       }
 
-      console.log("Searching for Tier"+req.body.tier_num+": "+ JSON.stringify(searchQuery));
+      console.log("Searching for Tier" + req.body.tier_num + ": " + JSON.stringify(searchQuery));
 
-      tierModel.find(searchQuery).lean().then(function(vals){
-          console.log('List successful');
-          console.log(vals.length);
-          // sorts the array by time_start
-          vals.sort((a, b) => a.time_start - b.time_start);
-          resp.send({seats: vals});
+      tierModel.find(searchQuery).lean().then(function (vals) {
+        console.log('List successful');
+        console.log(vals.length);
+        // sorts the array by time_start
+        vals.sort((a, b) => a.time_start - b.time_start);
+        resp.send({ seats: vals });
       }).catch(errorFn);
     }
   }); // end reserve post request
 
-  server.post('/tier-slots', function(req, resp) {
+  server.post('/tier-slots', function (req, resp) {
     console.log('tier-slots query received');
 
     let tierModel;
-    switch(Number(req.body.tier_num)) {
-        case 1: tierModel = tier1_schedModel; break;
-        case 2: tierModel = tier2_schedModel; break;
-        case 3: tierModel = tier3_schedModel; break;
+    switch (Number(req.body.tier_num)) {
+      case 1: tierModel = tier1_schedModel; break;
+      case 2: tierModel = tier2_schedModel; break;
+      case 3: tierModel = tier3_schedModel; break;
     }
 
     const searchQuery = { taken: false };
 
-    console.log("Searching for Tier"+req.body.tier_num+": "+ JSON.stringify(searchQuery));
+    console.log("Searching for Tier" + req.body.tier_num + ": " + JSON.stringify(searchQuery));
 
-    tierModel.findOne(searchQuery).lean().then(function(val){
-        console.log('Tier-slot query successful');
-        let isAvailable = true;
-        if(val == null){
-            isAvailable = false;
-        }
-        console.log('Tier'+req.body.tier_num+' Availability: '+ isAvailable);
-        resp.send({isAvail: isAvailable});
+    tierModel.findOne(searchQuery).lean().then(function (val) {
+      console.log('Tier-slot query successful');
+      let isAvailable = true;
+      if (val == null) {
+        isAvailable = false;
+      }
+      console.log('Tier' + req.body.tier_num + ' Availability: ' + isAvailable);
+      resp.send({ isAvail: isAvailable });
     }).catch(errorFn);
 
   });
@@ -169,7 +169,7 @@ function add(server, modules){
   }); */
 
   // Profile reservations post request based on reservation_id
-  server.post('/profile-reservations', async function(req, resp) { 
+  server.post('/profile-reservations', async function (req, resp) {
     console.log('Profile reservations request received');
     console.log(req.body);
     if (req.body.logged == 'false') {
@@ -182,14 +182,14 @@ function add(server, modules){
       let totalReservations = 0;
 
       const tiers = [tier1_schedModel, tier2_schedModel, tier3_schedModel];
-      let tierCounts = {1: 0, 2: 0, 3: 0};
+      let tierCounts = { 1: 0, 2: 0, 3: 0 };
 
       // assuming user exists since logged in
       // (1) find the user_reservation document given the username
       // (1.1) find the _id of the user in the user_info collection (Model: userModel)
       const user = await userModel.findOne({ username: req.body.user_name }).lean();
       const user_id = user._id;
-      
+
 
       for (let tierIndex = 0; tierIndex < tiers.length; tierIndex++) {
         if (!tierFilters.includes(tierIndex + 1)) continue;
@@ -241,18 +241,18 @@ function add(server, modules){
         })); */
         let reservations = [];
         for (let i = 0; i < reservation_ids.length; i++) {
-            const reservation_id = reservation_ids[i];
-            let tempfind = await tierModel.find({ reservation_id: reservation_id }).lean();
-            tempfind.sort((a, b) => a.time_start - b.time_start);
-            reservations.push(tempfind);
+          const reservation_id = reservation_ids[i];
+          let tempfind = await tierModel.find({ reservation_id: reservation_id }).lean();
+          tempfind.sort((a, b) => a.time_start - b.time_start);
+          reservations.push(tempfind);
         }
 
         // sort reservations by time_start of the first reservation (not yet implemented(unsure))
 
 
         const reservationsWithTier = reservations.map(reservation => ({
-            ...reservation,
-            tier: tierIndex + 1
+          ...reservation,
+          tier: tierIndex + 1
         }));
         combinedReservations.push(...reservationsWithTier);
         tierCounts[tierIndex + 1] = reservationsWithTier.length;
@@ -262,14 +262,14 @@ function add(server, modules){
       console.log("Tier Counts:", tierCounts);
 
       resp.send({
-          reservations: combinedReservations,
-          total: totalReservations,
+        reservations: combinedReservations,
+        total: totalReservations,
       });
     }
   });
 
   // Profile walk-in reservations post request based on reservation_id to show all walk-in reservations
-  server.post('/profile-walkin-reservations', async function(req, resp) { 
+  server.post('/profile-walkin-reservations', async function (req, resp) {
     console.log('Profile walk-in reservations request received');
     console.log(req.body);
     if (req.body.logged == 'false' && req.session && req.session.user) {
@@ -282,7 +282,7 @@ function add(server, modules){
       let totalReservations = 0;
 
       const tiers = [tier1_schedModel, tier2_schedModel, tier3_schedModel];
-      let tierCounts = {1: 0, 2: 0, 3: 0};
+      let tierCounts = { 1: 0, 2: 0, 3: 0 };
 
       let searchQuery = {
         email: 'walk-in'
@@ -305,31 +305,31 @@ function add(server, modules){
         // (4) create an array of reservations (tierModel) from the user_reservation document using reservation._id (including reserver information)
         let reservations = [];
         for (let i = 0; i < user_reservation.length; i++) {
-            const reservation_id = user_reservation[i]._id;
-            let user_reserver = await userModel.findOne({ _id: user_reservation[i].reserver }).lean();
-            let reserver_username = user_reserver.username;
-            let reserver_email = user_reserver.email;
+          const reservation_id = user_reservation[i]._id;
+          let user_reserver = await userModel.findOne({ _id: user_reservation[i].reserver }).lean();
+          let reserver_username = user_reserver.username;
+          let reserver_email = user_reserver.email;
 
-            let tempfind = await tierModel.find({ reservation_id: reservation_id }).lean();
+          let tempfind = await tierModel.find({ reservation_id: reservation_id }).lean();
 
-            tempfind.sort((a, b) => a.time_start - b.time_start);
+          tempfind.sort((a, b) => a.time_start - b.time_start);
 
-            // add reserver information to each reservation
-            tempfind = tempfind.map(reservation => ({
-              ...reservation,
-              reserver_username: reserver_username,
-              reserver_email: reserver_email
-            }));
-            
-            reservations.push(tempfind);
+          // add reserver information to each reservation
+          tempfind = tempfind.map(reservation => ({
+            ...reservation,
+            reserver_username: reserver_username,
+            reserver_email: reserver_email
+          }));
+
+          reservations.push(tempfind);
         }
 
         // sort reservations by time_start of the first reservation (not yet implemented(unsure))
 
 
         const reservationsWithTier = reservations.map(reservation => ({
-            ...reservation,
-            tier: tierIndex + 1
+          ...reservation,
+          tier: tierIndex + 1
         }));
         combinedReservations.push(...reservationsWithTier);
         tierCounts[tierIndex + 1] = reservationsWithTier.length;
@@ -339,8 +339,8 @@ function add(server, modules){
       console.log("Tier Counts:", tierCounts);
 
       resp.send({
-          reservations: combinedReservations,
-          total: totalReservations,
+        reservations: combinedReservations,
+        total: totalReservations,
       });
     }
   });
@@ -350,74 +350,74 @@ function add(server, modules){
 
     // Validate displayName length and pattern
     if (displayName && displayName.length > 255) {
-        return res.status(400).send({ message: 'Display name must be 255 characters or less' });
+      return res.status(400).send({ message: 'Display name must be 255 characters or less' });
     }
-    
+
     // Validate displayName pattern: only letters, numbers, and special characters @$!%*?& (no spaces)
     if (displayName && !/^[A-Za-z\d@$!%*?&]*$/.test(displayName)) {
-        return res.status(400).send({ message: 'Display name can only contain letters, numbers, and special characters @$!%*?&' });
+      return res.status(400).send({ message: 'Display name can only contain letters, numbers, and special characters @$!%*?&' });
     }
 
     // Validate bio length and pattern
     if (bio && bio.length > 255) {
-        return res.status(400).send({ message: 'Bio must be 255 characters or less' });
+      return res.status(400).send({ message: 'Bio must be 255 characters or less' });
     }
-    
+
     // Validate bio pattern: only letters, numbers, spaces, and special characters @$!%*?&
     if (bio && !/^[A-Za-z\d@$!%*?&\s]*$/.test(bio)) {
-        return res.status(400).send({ message: 'Bio can only contain letters, numbers, spaces, and special characters @$!%*?&' });
+      return res.status(400).send({ message: 'Bio can only contain letters, numbers, spaces, and special characters @$!%*?&' });
     }
 
     let updateData = {
-        display: displayName,
-        bio_msg: bio
+      display: displayName,
+      bio_msg: bio
     };
 
     if (req.files['profileImage'] && req.files['profileImage'][0]) {
-        updateData.img_url = '/uploads/' + req.files['profileImage'][0].filename;
+      updateData.img_url = '/uploads/' + req.files['profileImage'][0].filename;
     }
     if (req.files['coverImage'] && req.files['coverImage'][0]) {
-        updateData.banner_url = '/uploads/' + req.files['coverImage'][0].filename;
+      updateData.banner_url = '/uploads/' + req.files['coverImage'][0].filename;
     }
 
     try {
-        const doc = await userModel.findOneAndUpdate(
-            { username: username },
-            { $set: updateData },
-            { new: true }
-        );
+      const doc = await userModel.findOneAndUpdate(
+        { username: username },
+        { $set: updateData },
+        { new: true }
+      );
 
-        if (doc) {
-            res.send({ message: 'Profile updated successfully', user: doc });
-        } else {
-            res.status(404).send({ message: 'User not found' });
-        }
+      if (doc) {
+        res.send({ message: 'Profile updated successfully', user: doc });
+      } else {
+        res.status(404).send({ message: 'User not found' });
+      }
     } catch (err) {
-        console.error("Error updating profile", err);
-        res.status(500).send({ message: 'Error updating profile', error: err });
+      console.error("Error updating profile", err);
+      res.status(500).send({ message: 'Error updating profile', error: err });
     }
-});
+  });
 
 
 
 
-  server.post('/manageable-check', function(req, resp) {
+  server.post('/manageable-check', function (req, resp) {
     console.log('Manage post request received');
 
     let tierModel;
-    switch(Number(req.body.tier_num)) {
-        case 0: tierModel = null; break;
-        case 1: tierModel = tier1_schedModel; break;
-        case 2: tierModel = tier2_schedModel; break;
-        case 3: tierModel = tier3_schedModel; break;
+    switch (Number(req.body.tier_num)) {
+      case 0: tierModel = null; break;
+      case 1: tierModel = tier1_schedModel; break;
+      case 2: tierModel = tier2_schedModel; break;
+      case 3: tierModel = tier3_schedModel; break;
     }
 
-    console.log("Searching for Tier"+req.body.tier_num+": "+ JSON.stringify(req.body));
+    console.log("Searching for Tier" + req.body.tier_num + ": " + JSON.stringify(req.body));
 
     //change searchQuery based on mode: "days", "taken_false", "taken_true"
     let searchQuery;
-    switch(req.body.mode){
-      
+    switch (req.body.mode) {
+
       //this is for hasReservations_atDayX() in manage.js
       case "find_timeslot": searchQuery = {
         seats: Number(req.body.seat_num),
@@ -430,14 +430,14 @@ function add(server, modules){
       }; findAll = false; break;
     }
 
-    tierModel.findOne(searchQuery).lean().then(function(vals){
+    tierModel.findOne(searchQuery).lean().then(function (vals) {
       console.log('Timeslot found for manage page');
-      resp.send({seat: vals});
+      resp.send({ seat: vals });
     }).catch(errorFn);
 
   });
 
-  function deleteReservation(req,resp) {
+  function deleteReservation(req, resp) {
     const selectedTier = req.body.selectedTier;
     const selectedDay = req.body.selectedDay; // in the form of "2024-03-09"
     const times = req.body.time.trim();  // in the form of "02:00 02:30 08:30"
@@ -447,45 +447,45 @@ function add(server, modules){
     const isManager = req.body.reserveManager == 'true';
     const reserverName = req.body.reserverName;
     const reserverEmail = req.body.reserverEmail;
-    
+
     const year = Number(selectedDay.split('-')[0]);
     const month = Number(selectedDay.split('-')[1]);
     const day = Number(selectedDay.split('-')[2]);
 
     // Get array of time in military time in the form of "0200 0230 0830"
     const timeArray = times.split(' ').map(time => {
-        const hour = Number(time.split(':')[0]);
-        const minute = Number(time.split(':')[1]);
-        return hour * 100 + minute;
+      const hour = Number(time.split(':')[0]);
+      const minute = Number(time.split(':')[1]);
+      return hour * 100 + minute;
     });
 
     // Get tier model for the respective tier collection
     let tierModel;
-    switch(Number(selectedTier)) {
-        case 1: tierModel = tier1_schedModel; break;
-        case 2: tierModel = tier2_schedModel; break;
-        case 3: tierModel = tier3_schedModel; break;
+    switch (Number(selectedTier)) {
+      case 1: tierModel = tier1_schedModel; break;
+      case 2: tierModel = tier2_schedModel; break;
+      case 3: tierModel = tier3_schedModel; break;
     }
 
     //display all constants
-    console.log("Selected Tier: "+selectedTier);
-    console.log("Selected Day: "+selectedDay);
-    console.log("Times: "+times);
-    console.log("Seat: "+seat);
-    console.log("Name: "+name);
-    console.log("Email: "+email);
-    console.log("Is Manager: "+isManager);
-    console.log("Year: "+year);
-    console.log("Month: "+month);
-    console.log("Day: "+day);
-    console.log("Time Array: "+timeArray);
+    console.log("Selected Tier: " + selectedTier);
+    console.log("Selected Day: " + selectedDay);
+    console.log("Times: " + times);
+    console.log("Seat: " + seat);
+    console.log("Name: " + name);
+    console.log("Email: " + email);
+    console.log("Is Manager: " + isManager);
+    console.log("Year: " + year);
+    console.log("Month: " + month);
+    console.log("Day: " + day);
+    console.log("Time Array: " + timeArray);
 
     // step 1: check if user (the reserver) exists (name and email) and obtain the _id of the user document
-    userModel.findOne({ username: reserverName, email: reserverEmail }).lean().then(function(user_data) {
+    userModel.findOne({ username: reserverName, email: reserverEmail }).lean().then(function (user_data) {
       if (user_data == null) {
-          let message = 'User not found';
-          console.log("In deleteReservation - " + message);
-          reserve_failed(resp,"Deletion Failed",message);
+        let message = 'User not found';
+        console.log("In deleteReservation - " + message);
+        reserve_failed(resp, "Deletion Failed", message);
       } else {
         console.log('User found');
         console.log(user_data);
@@ -499,11 +499,11 @@ function add(server, modules){
           taken: true,
           cancelled_by: null,
           time_start: { $in: timeArray }
-        }).lean().then(function(reservations) {
+        }).lean().then(function (reservations) {
           if (reservations.length != timeArray.length) {
             let message = 'We’re unable to delete your reservation as the selected slots are currently unavailable for this action. Please try again later or contact our support team for assistance.';
             console.log("In deleteReservation - " + message + " - " + reservations.length + " != " + timeArray.length);
-            reserve_failed(resp,"Deletion Failed",message);
+            reserve_failed(resp, "Deletion Failed", message);
           } else {
             // step 3: cancel reservation document
 
@@ -523,11 +523,11 @@ function add(server, modules){
               }
             };
 
-            tierModel.updateMany(updateQuery, updateValues).then(function(reservations) {
+            tierModel.updateMany(updateQuery, updateValues).then(function (reservations) {
               //create new documents for the cancelled slots
               let newReserveInstances = timeArray.map(time_start => {
-              let endTime = time_start % 100 === 0 ? time_start + 30 : time_start + 70;
-              return {
+                let endTime = time_start % 100 === 0 ? time_start + 30 : time_start + 70;
+                return {
                   seats: seat,
                   reservation_id: null, //objectID type
                   cancelled_by: null,
@@ -539,14 +539,14 @@ function add(server, modules){
                   month: month,
                   day: day,
                   year: year
-                  };
+                };
               });
-              
+
               tierModel.insertMany(newReserveInstances).then(() => {
-                  console.log('New reservations created successfully');
-                  reserve_success(resp,"Deletion Successful","");
+                console.log('New reservations created successfully');
+                reserve_success(resp, "Deletion Successful", "");
               }).catch(errorFn);
-              
+
             }).catch(errorFn);
           }
         }).catch(errorFn);
@@ -554,7 +554,7 @@ function add(server, modules){
     }).catch(errorFn);
   }
 
-  function editReservation(req,resp) {
+  function editReservation(req, resp) {
     const selectedTier = req.body.selectedTier;
     const selectedDay = req.body.selectedDay; // in the form of "2024-03-09"
     let time = req.body.time.trim();  // in the form of "02:00 02:30 08:30"
@@ -568,7 +568,7 @@ function add(server, modules){
     if (!isManager) { // bad request resp
       let message = 'Invalid Request';
       console.log("In editReservation() - " + message);
-      reserve_failed(resp,"Edit Failed",message);
+      reserve_failed(resp, "Edit Failed", message);
     }
 
     const hour = Number(time.split(':')[0]);
@@ -576,17 +576,17 @@ function add(server, modules){
     time = hour * 100 + minute;
 
     // show all variables
-    console.log("Selected Tier: "+selectedTier);
-    console.log("Selected Day: "+selectedDay);
+    console.log("Selected Tier: " + selectedTier);
+    console.log("Selected Day: " + selectedDay);
     // day month year
     console.log("day: " + Number(selectedDay.split('-')[2]));
     console.log("month: " + Number(selectedDay.split('-')[1]));
     console.log("year: " + Number(selectedDay.split('-')[0]));
-    console.log("Time: "+time);
-    console.log("Seat: "+seat);
-    console.log("Name: "+name);
-    console.log("Email: "+email);
-    console.log("Is Manager: "+isManager);
+    console.log("Time: " + time);
+    console.log("Seat: " + seat);
+    console.log("Name: " + name);
+    console.log("Email: " + email);
+    console.log("Is Manager: " + isManager);
 
 
     let searchQuery = {
@@ -601,44 +601,44 @@ function add(server, modules){
       email: email
     }
 
-    console.log("Searching for Tier"+selectedTier+": "+ JSON.stringify(searchQuery));
+    console.log("Searching for Tier" + selectedTier + ": " + JSON.stringify(searchQuery));
 
     // select tier model
     let tierModel;
-    switch(Number(selectedTier)) {
+    switch (Number(selectedTier)) {
       case 1: tierModel = tier1_schedModel; break;
       case 2: tierModel = tier2_schedModel; break;
       case 3: tierModel = tier3_schedModel; break;
     }
 
     // getting reservation_id
-    tierModel.findOne(searchQuery).lean().then(async function(reservation) {
+    tierModel.findOne(searchQuery).lean().then(async function (reservation) {
       if (reservation == null) {
         let message = 'Reservation not found';
         console.log("In editReservation() - " + message);
-        reserve_failed(resp,"Edit Failed",message);
+        reserve_failed(resp, "Edit Failed", message);
       } else {
         let reservation_id = reservation.reservation_id;
         console.log('Reservation found');
         console.log(reservation);
         // find reservation_id given the information
-        let respdata = await manageReservation(reservation_id,resp);
-        renderManage(resp,respdata);
+        let respdata = await manageReservation(reservation_id, resp);
+        renderManage(resp, respdata);
       }
     }).catch(errorFn);
 
-    
+
   }
 
   // server post request for manage
-  server.post('/edit-reservation', function(req, resp) {
+  server.post('/edit-reservation', function (req, resp) {
     const isEdit = req.body.submitType == 'edit';
     if (isEdit) {
-      editReservation(req,resp);
+      editReservation(req, resp);
     }
   });
 
-  server.post('/search-slots-request', function(req, resp) {
+  server.post('/search-slots-request', function (req, resp) {
 
     console.log('--- search post request received ---');
     let searchResults = [];
@@ -651,12 +651,12 @@ function add(server, modules){
 
     //if seat is != 'none', add seat to searchQuery
     if (req.body.seats != 'none') searchQuery.seats = Number(req.body.seats);
-    
+
     //if date is != 'none', add date to searchQuery
     if (req.body.date != 'none') {
       searchQuery.day = Number(req.body.date.split('-')[2]), //day has to add one since in function it is subtracted by 1
-      searchQuery.year = Number(req.body.date.split('-')[0]),
-      searchQuery.month = Number(req.body.date.split('-')[1])
+        searchQuery.year = Number(req.body.date.split('-')[0]),
+        searchQuery.month = Number(req.body.date.split('-')[1])
     }
 
     //if time_start is != 'none', add time_start to searchQuery
@@ -666,21 +666,21 @@ function add(server, modules){
     if (req.body.isManager == 'false') {
       searchQuery.taken = false;
     }
-    
+
     console.log(searchQuery);
 
     if (req.body.tier == 'none') {
       let promises = [];
 
-      for(let i = 1; i <= 3; i++) {
-        switch(i) {
+      for (let i = 1; i <= 3; i++) {
+        switch (i) {
           case 1: tierModel = tier1_schedModel; break;
           case 2: tierModel = tier2_schedModel; break;
           case 3: tierModel = tier3_schedModel; break;
         }
 
         //append the results of each tier to the searchResults array
-        let promise = tierModel.find(searchQuery).lean().then(function(vals){
+        let promise = tierModel.find(searchQuery).lean().then(function (vals) {
           console.log('List successful');
           console.log(vals.length);
           vals = vals.map(slot => {
@@ -695,7 +695,7 @@ function add(server, modules){
         promises.push(promise);
       }
 
-      Promise.all(promises).then(function(allVals) {
+      Promise.all(promises).then(function (allVals) {
         allVals.forEach(val => {
           searchResults = searchResults.concat(val);
         });
@@ -714,21 +714,21 @@ function add(server, modules){
           }
         });
 
-        resp.send({slots: searchResults});
+        resp.send({ slots: searchResults });
       });
-      
+
     }
     else { // if selected tier is specific
       let number_tier = Number(req.body.tier);
 
-      switch(number_tier) {
+      switch (number_tier) {
         case 1: tierModel = tier1_schedModel; break;
         case 2: tierModel = tier2_schedModel; break;
         case 3: tierModel = tier3_schedModel; break;
       }
 
       //append the results of each tier to the searchResults array
-      tierModel.find(searchQuery).lean().then(function(vals){
+      tierModel.find(searchQuery).lean().then(function (vals) {
         console.log('List successful');
         console.log(vals.length);
 
@@ -742,7 +742,7 @@ function add(server, modules){
         console.log("Search results:" + searchResults);
         console.log("Search results length:" + searchResults.length);
         //send the searchResults array to the client
-        resp.send({slots: searchResults});
+        resp.send({ slots: searchResults });
       }).catch(errorFn);
     }
 
@@ -753,7 +753,7 @@ function add(server, modules){
     else return false;
   }
 
-  server.post('/search-accounts-request', function(req, resp) {
+  server.post('/search-accounts-request', function (req, resp) {
     console.log('--- search accounts post request received ---');
 
     let searchResults = [];
@@ -789,7 +789,7 @@ function add(server, modules){
 
     let is_latest_sort = req.body.sort_by == 'latestFirst' ? true : false;
 
-    userModel.find(searchQuery).lean().then(function(vals){
+    userModel.find(searchQuery).lean().then(function (vals) {
       console.log('List successful');
       console.log(vals.length);
 
@@ -797,13 +797,13 @@ function add(server, modules){
 
       console.log("Search results:" + searchResults);
       console.log("Search results length:" + searchResults.length);
-      resp.send({accounts: searchResults, sort_by_latest: is_latest_sort});
+      resp.send({ accounts: searchResults, sort_by_latest: is_latest_sort });
     }).catch(errorFn);
 
   });
 
   // get all admin and manager accounts (admin only)
-  server.post('/get-admin-manager-accounts', auth.requireAdmin, function(req, resp) {
+  server.post('/get-admin-manager-accounts', auth.requireAdmin, function (req, resp) {
     console.log('Getting admin and manager accounts...');
 
     const currentUsername = req.session.user.username;
@@ -815,7 +815,7 @@ function add(server, modules){
       ]
     };
 
-    userModel.find(searchQuery).lean().then(function(accounts) {
+    userModel.find(searchQuery).lean().then(function (accounts) {
       console.log('Admin and manager accounts retrieved');
       console.log('Total accounts:', accounts.length);
 
@@ -837,20 +837,78 @@ function add(server, modules){
     }).catch(errorFn);
   });
 
+  // Get log file content
+  server.post('/get-log-content', auth.requireAdmin, function (req, resp) {
+    console.log('Get log content request received');
+    const fs = require('fs');
+    const path = require('path');
+
+    const filename = req.body.filename;
+    const allowedFiles = ['validation_errors.log', 'authentication.log', 'access_control.log'];
+
+    // Validate filename
+    if (!filename || !allowedFiles.includes(filename)) {
+      return resp.send({ success: false, message: 'Invalid log file requested' });
+    }
+
+    const logPath = path.join(__dirname, '..', 'logs', filename);
+
+    fs.readFile(logPath, 'utf8', function (err, data) {
+      if (err) {
+        console.error('Error reading log file:', err);
+        return resp.send({ success: false, message: 'Error reading log file' });
+      }
+
+      resp.send({ success: true, content: data });
+    });
+  });
+
+  // Download log file
+  server.get('/download-log/:filename', auth.requireAdmin, function (req, resp) {
+    console.log('Download log request received');
+    const fs = require('fs');
+    const path = require('path');
+
+    const filename = req.params.filename;
+    const allowedFiles = ['validation_errors.log', 'authentication.log', 'access_control.log'];
+
+    // Validate filename
+    if (!filename || !allowedFiles.includes(filename)) {
+      return resp.status(400).send('Invalid log file requested');
+    }
+
+    const logPath = path.join(__dirname, '..', 'logs', filename);
+
+    // Check if file exists
+    if (!fs.existsSync(logPath)) {
+      return resp.status(404).send('Log file not found');
+    }
+
+    // Send file as download
+    resp.download(logPath, filename, function (err) {
+      if (err) {
+        console.error('Error downloading log file:', err);
+        if (!resp.headersSent) {
+          resp.status(500).send('Error downloading log file');
+        }
+      }
+    });
+  });
+
   // reservation post request (from search) based on reservation_id and tier
-  server.post('/add-reservation', async function(req, resp) {
+  server.post('/add-reservation', async function (req, resp) {
     let reservation_id = req.body.reservation_id;
-    let respdata = await manageReservation(reservation_id,resp);
-    renderManage(resp,respdata);
+    let respdata = await manageReservation(reservation_id, resp);
+    renderManage(resp, respdata);
   });
 
   // Reservation Form post request (reserving a slot given variables)
-  server.post('/reserve-form', function(req, resp) {
+  server.post('/reserve-form', function (req, resp) {
     console.log('--- Reserve form post request received ---');
     const isDelete = req.body.submitType == 'delete';
-    
+
     if (isDelete) {
-      deleteReservation(req,resp);
+      deleteReservation(req, resp);
     } else {
       const selectedTier = req.body.selectedTier;
       const selectedDay = req.body.selectedDay; // in the form of "2024-03-09"
@@ -861,51 +919,51 @@ function add(server, modules){
       const isManager = req.body.reserveManager == 'true';
       const reserverName = req.body.reserverName;
       const reserverEmail = req.body.reserverEmail;
-      
+
       const year = Number(selectedDay.split('-')[0]);
       const month = Number(selectedDay.split('-')[1]);
       const day = Number(selectedDay.split('-')[2]);
 
       // Get array of time in military time in the form of "0200 0230 0830"
       const timeArray = times.split(' ').map(time => {
-          const hour = Number(time.split(':')[0]);
-          const minute = Number(time.split(':')[1]);
-          return hour * 100 + minute;
+        const hour = Number(time.split(':')[0]);
+        const minute = Number(time.split(':')[1]);
+        return hour * 100 + minute;
       });
 
-      if ((timeArray.length > 4 && !isManager) || timeArray.length < 1 ) {
+      if ((timeArray.length > 4 && !isManager) || timeArray.length < 1) {
         let message = 'Invalid Reservation Times';
         console.log("In server.post('/reserve-form') - " + message);
-        reserve_failed(resp,"Reservation Failed",message);
+        reserve_failed(resp, "Reservation Failed", message);
       }
 
       // Get tier model for the respective tier collection
       let tierModel;
-      switch(Number(selectedTier)) {
-          case 1: tierModel = tier1_schedModel; break;
-          case 2: tierModel = tier2_schedModel; break;
-          case 3: tierModel = tier3_schedModel; break;
+      switch (Number(selectedTier)) {
+        case 1: tierModel = tier1_schedModel; break;
+        case 2: tierModel = tier2_schedModel; break;
+        case 3: tierModel = tier3_schedModel; break;
       }
 
       //display all constants
-      console.log("Selected Tier: "+selectedTier);
-      console.log("Selected Day: "+selectedDay);
-      console.log("Times: "+times);
-      console.log("Seat: "+seat);
-      console.log("Name: "+name);
-      console.log("Email: "+email);
-      console.log("Is Manager: "+isManager);
-      console.log("Year: "+year);
-      console.log("Month: "+month);
-      console.log("Day: "+day);
-      console.log("Time Array: "+timeArray);
+      console.log("Selected Tier: " + selectedTier);
+      console.log("Selected Day: " + selectedDay);
+      console.log("Times: " + times);
+      console.log("Seat: " + seat);
+      console.log("Name: " + name);
+      console.log("Email: " + email);
+      console.log("Is Manager: " + isManager);
+      console.log("Year: " + year);
+      console.log("Month: " + month);
+      console.log("Day: " + day);
+      console.log("Time Array: " + timeArray);
 
       // step 1: check if user (the reserver) exists (name and email) and obtain the _id of the user document
-      userModel.findOne({ username: reserverName, email: reserverEmail }).lean().then(function(user_data) {
+      userModel.findOne({ username: reserverName, email: reserverEmail }).lean().then(function (user_data) {
         if (user_data == null) {
-            let message = 'User not found';
-            console.log("In server.post('/reserve-form') - " + message);
-            reserve_failed(resp,"Reservation Failed",message);
+          let message = 'User not found';
+          console.log("In server.post('/reserve-form') - " + message);
+          reserve_failed(resp, "Reservation Failed", message);
         } else {
           console.log('User found');
           console.log(user_data);
@@ -919,27 +977,27 @@ function add(server, modules){
             taken: false,
             cancelled_by: null,
             time_start: { $in: timeArray }
-          }).lean().then(async function(reservations) {
+          }).lean().then(async function (reservations) {
             if (reservations.length != timeArray.length) {
               let message = 'We\'re sorry, the slots you\'ve selected are not available. Please select alternative dates or times. For immediate assistance or to explore more options, feel free to contact us. Thank you for your understanding.';
               console.log("In server.post('/reserve-form') - " + message);
-              reserve_failed(resp,"Reservation Failed",message);
+              reserve_failed(resp, "Reservation Failed", message);
             } else {
               // step 3: create a user_reservation document (if email is an empty string, then walk_in is TRUE), and get the _id of the user_reservation
               const walk_in = email == '';
 
-            
+
               // step 4: if not walk-in, check if the reservation user exists (name and email)
               let user_data;
               if (!walk_in) {
                 user_data = await userModel.findOne({ username: name, email: email }).lean();
                 if (user_data == null) {
-                    let message = 'Reservation user not found';
-                    console.log("In server.post('/reserve-form') - " + message);
-                    reserve_failed(resp,"Reservation Failed",message);
+                  let message = 'Reservation user not found';
+                  console.log("In server.post('/reserve-form') - " + message);
+                  reserve_failed(resp, "Reservation Failed", message);
                 } else {
-                    console.log('Reservation user found');
-                    console.log(user_data);
+                  console.log('Reservation user found');
+                  console.log(user_data);
                 }
               }
 
@@ -948,18 +1006,18 @@ function add(server, modules){
                 const reserved_for_user = await userModel.findOne({ username: name, email: email }).lean();
                 reserved_for = reserved_for_user._id;
               }
-              
+
               let userReservation = {
-                  reserve_time: new Date(),
-                  tier: selectedTier,
-                  reserver: reserver,
-                  walk_in: walk_in,
-                  slots: timeArray.length,
-                  reserved_for: reserved_for
+                reserve_time: new Date(),
+                tier: selectedTier,
+                reserver: reserver,
+                walk_in: walk_in,
+                slots: timeArray.length,
+                reserved_for: reserved_for
               };
 
               if ((user_data == null && walk_in) || (user_data != null && !walk_in)) {
-                userReservationModel.create(userReservation).then(function(user_reservation) {
+                userReservationModel.create(userReservation).then(function (user_reservation) {
                   console.log('User reservation created');
                   console.log(user_reservation);
 
@@ -988,9 +1046,9 @@ function add(server, modules){
                     }
                   };
 
-                  tierModel.updateMany(updateQuery, updateValues).then(function(reservations) {
+                  tierModel.updateMany(updateQuery, updateValues).then(function (reservations) {
                     console.log('Reservation successful');
-                    reserve_success(resp,"Reservation Successful","Your Reservation ID is: " + String(reservation_id) +". Please keep this ID for your records and future communications with us. Thank you for choosing us!");
+                    reserve_success(resp, "Reservation Successful", "Your Reservation ID is: " + String(reservation_id) + ". Please keep this ID for your records and future communications with us. Thank you for choosing us!");
                   }).catch(errorFn);
 
                 }).catch(errorFn);
@@ -1003,37 +1061,37 @@ function add(server, modules){
 
   });
 
-  function reserve_failed(resp,failed,message){
-    resp.render('reserve_fail',{
+  function reserve_failed(resp, failed, message) {
+    resp.render('reserve_fail', {
       layout: 'index',
-      title: 'TechLite - '+failed,
+      title: 'TechLite - ' + failed,
       failed: failed,
       message: message
     });
   }
 
-  function reserve_success(resp,success,message){
-    resp.render('reserve_success',{
+  function reserve_success(resp, success, message) {
+    resp.render('reserve_success', {
       layout: 'index',
-      title: 'TechLite - '+ success,
+      title: 'TechLite - ' + success,
       success: success,
       message: message
     });
   }
 
-  async function manageReservation(reservation_id,resp) {
+  async function manageReservation(reservation_id, resp) {
     console.log('Manage reservation post request received');
     console.log("reservation_id: " + reservation_id);
     let respdata = {};
 
     // step 1(1): find the user_reservation document given the reservation_id (Model: userReservationModel)
-    respdata = await userReservationModel.findOne({ _id: reservation_id }).lean().then(async function(user_reservation) {
+    respdata = await userReservationModel.findOne({ _id: reservation_id }).lean().then(async function (user_reservation) {
       console.log('User reservation found');
       console.log(user_reservation);
       let tier = user_reservation.tier;
 
       // step 1(2): get user information from the user_info collection (Model: userModel)
-      return await userModel.findOne({ _id: user_reservation.reserver }).lean().then(async function(user) {
+      return await userModel.findOne({ _id: user_reservation.reserver }).lean().then(async function (user) {
         console.log('User found');
         console.log(user);
         let isManager = user.is_manager;
@@ -1042,13 +1100,13 @@ function add(server, modules){
 
         // step 2: find all the reservations given reservation_id in the tier collection (Model: tier1_schedModel, tier2_schedModel, tier3_schedModel)
         let tierModel;
-        switch(tier) {
+        switch (tier) {
           case 1: tierModel = tier1_schedModel; break;
           case 2: tierModel = tier2_schedModel; break;
           case 3: tierModel = tier3_schedModel; break;
         }
 
-        return await tierModel.find({ reservation_id: reservation_id }).lean().then(function(reservations) {
+        return await tierModel.find({ reservation_id: reservation_id }).lean().then(function (reservations) {
           console.log('Reservations found');
           console.log(reservations);
           let date = reservations[0].month + '/' + reservations[0].day + '/' + reservations[0].year;
@@ -1074,19 +1132,19 @@ function add(server, modules){
         }).catch(errorFn);
       }).catch(errorFn);
     }).catch(errorFn);
-    
+
     return respdata;
   }
 
-  function renderManage(resp,respdata) {
-    resp.render('manage',respdata);
+  function renderManage(resp, respdata) {
+    resp.render('manage', respdata);
   }
 
   // Manage reservation post request based on reservation_id
-  server.post('/manage-reservation', auth.requireAuth, async function(req, resp) {
+  server.post('/manage-reservation', auth.requireAuth, async function (req, resp) {
     let reservation_id = req.body.reservation_id;
-    let respdata = await manageReservation(reservation_id,resp);
-    renderManage(resp,respdata);
+    let respdata = await manageReservation(reservation_id, resp);
+    renderManage(resp, respdata);
   });
 
   /* server.post('/manage-prompt', function(req, resp) {
@@ -1136,7 +1194,7 @@ function add(server, modules){
   }); */
 
   // ajax post request of obtain-reservations given reservation_id
-  server.post('/obtain-reservations', function(req, resp) {
+  server.post('/obtain-reservations', function (req, resp) {
     console.log('Obtain reservations post request received');
 
     const reservation_id = req.body.reservation_id;
@@ -1146,7 +1204,7 @@ function add(server, modules){
     const tier = Number(req.body.tier);
     console.log("tier: " + tier);
     let tierModel;
-    switch(tier) {
+    switch (tier) {
       case 1: tierModel = tier1_schedModel; break;
       case 2: tierModel = tier2_schedModel; break;
       case 3: tierModel = tier3_schedModel; break;
@@ -1154,7 +1212,7 @@ function add(server, modules){
 
     if (tier != 0) {
       // find all reservation instance in the tier model given the reservation_id
-      tierModel.find({ reservation_id: reservation_id }).lean().then(function(reservations) {
+      tierModel.find({ reservation_id: reservation_id }).lean().then(function (reservations) {
         if (reservations.length == 0) {
           console.log('No reservations found');
           resp.send({ reservations: [] });
@@ -1174,17 +1232,17 @@ function add(server, modules){
 
   });
 
-  function manageResponse(resp,heading,message){
-    resp.render('manage_response',{
+  function manageResponse(resp, heading, message) {
+    resp.render('manage_response', {
       layout: 'index',
-      title: 'TechLite - '+ heading,
+      title: 'TechLite - ' + heading,
       heading: heading,
       message: message
     });
   }
 
   // manage and editing the reservations (update)
-  server.post('/update-reservation', function(req, resp) {
+  server.post('/update-reservation', function (req, resp) {
     const reservation_id = req.body.reservationId;
     const selectedTier = Number(req.body.tier);
     const selectedDay = req.body.date; // in the form of "MM/DD/YYYY"
@@ -1196,46 +1254,46 @@ function add(server, modules){
     const isManager = req.body.manager == 'true';
     const reserverName = req.body.canceller;
     const reserverEmail = req.body.cancellerEmail;
-    
+
     const year = Number(selectedDay.split('/')[2]);
     const month = Number(selectedDay.split('/')[0]);
     const day = Number(selectedDay.split('/')[1]);
 
     // Get array of time in military time in the form of "0200 0230 0830"
     const timeArray = times.split(' ').map(time => {
-        const hour = Number(time.split(':')[0]);
-        const minute = Number(time.split(':')[1]);
-        return hour * 100 + minute;
+      const hour = Number(time.split(':')[0]);
+      const minute = Number(time.split(':')[1]);
+      return hour * 100 + minute;
     });
 
     const newTimeArray = newTimes.split(' ').map(time => {
-        const hour = Number(time.split(':')[0]);
-        const minute = Number(time.split(':')[1]);
-        return hour * 100 + minute;
+      const hour = Number(time.split(':')[0]);
+      const minute = Number(time.split(':')[1]);
+      return hour * 100 + minute;
     });
 
     // Get tier model for the respective tier collection
     let tierModel;
-    switch(Number(selectedTier)) {
-        case 1: tierModel = tier1_schedModel; break;
-        case 2: tierModel = tier2_schedModel; break;
-        case 3: tierModel = tier3_schedModel; break;
+    switch (Number(selectedTier)) {
+      case 1: tierModel = tier1_schedModel; break;
+      case 2: tierModel = tier2_schedModel; break;
+      case 3: tierModel = tier3_schedModel; break;
     }
 
     //display all constants
-    console.log("Selected Tier: "+selectedTier);
-    console.log("Selected Day: "+selectedDay);
-    console.log("Times: "+times);
-    console.log("New Times: "+newTimes);
-    console.log("Seat: "+seat);
-    console.log("Name: "+name);
-    console.log("Email: "+email);
-    console.log("Is Manager: "+isManager);
-    console.log("Year: "+year);
-    console.log("Month: "+month);
-    console.log("Day: "+day);
-    console.log("Time Array: "+timeArray);
-    console.log("New Time Array: "+newTimeArray);
+    console.log("Selected Tier: " + selectedTier);
+    console.log("Selected Day: " + selectedDay);
+    console.log("Times: " + times);
+    console.log("New Times: " + newTimes);
+    console.log("Seat: " + seat);
+    console.log("Name: " + name);
+    console.log("Email: " + email);
+    console.log("Is Manager: " + isManager);
+    console.log("Year: " + year);
+    console.log("Month: " + month);
+    console.log("Day: " + day);
+    console.log("Time Array: " + timeArray);
+    console.log("New Time Array: " + newTimeArray);
 
     // step 1: check if user (the reserver) exists (name and email) and obtain the _id of the user document
     // step 1: check if the new selected slots are available
@@ -1247,11 +1305,11 @@ function add(server, modules){
       taken: false,
       cancelled_by: null,
       time_start: { $in: newTimeArray }
-    }).lean().then(function(reservations) {
+    }).lean().then(function (reservations) {
       if (reservations.length != newTimeArray.length) {
         let message = 'We’re sorry, but the new slots you’ve selected are not available. Please choose alternative dates or times and try updating again.';
         console.log("In update-reservation - " + message);
-        manageResponse(resp,"Update Failed",message);
+        manageResponse(resp, "Update Failed", message);
       } else {
         console.log('New reservations found available');
         console.log(reservations);
@@ -1265,11 +1323,11 @@ function add(server, modules){
           taken: true,
           cancelled_by: null,
           time_start: { $in: timeArray }
-        }).lean().then(function(reservations) {
+        }).lean().then(function (reservations) {
           if (reservations.length != timeArray.length) {
             let message = 'We’re unable to update your reservation as the selected slots are currently unavailable for this action. Please try again later or contact our support team for assistance.';
             console.log("In update-reservation - " + message);
-            manageResponse(resp,"Update Failed",message);
+            manageResponse(resp, "Update Failed", message);
           } else {
             // step 3-4: update both reservations documents
             let updateQueryNew = {
@@ -1316,11 +1374,11 @@ function add(server, modules){
             console.log("Update Query: " + JSON.stringify(updateQuery));
             console.log("Update Values: " + JSON.stringify(updateValues));
 
-            tierModel.updateMany(updateQueryNew, updateValuesNew).then(function(reservations) {
+            tierModel.updateMany(updateQueryNew, updateValuesNew).then(function (reservations) {
               console.log('New reservations updated successfully');
-              tierModel.updateMany(updateQuery, updateValues).then(function(reservations) {
+              tierModel.updateMany(updateQuery, updateValues).then(function (reservations) {
                 console.log('Old reservations updated successfully');
-                manageResponse(resp,"Update Successful","Your reservation has been successfully updated. Thank you for choosing Techlite!");
+                manageResponse(resp, "Update Successful", "Your reservation has been successfully updated. Thank you for choosing Techlite!");
               }).catch(errorFn);
             }).catch(errorFn);
           }
@@ -1330,7 +1388,7 @@ function add(server, modules){
   });
 
   // manage and editing the reservations (delete/cancel)
-  server.post('/delete-reservation', function(req, resp) {
+  server.post('/delete-reservation', function (req, resp) {
     const selectedTier = Number(req.body.tier);
     const selectedDay = req.body.date; // in the form of "MM/DD/YYYY"
     const times = req.body.userSelectedTime.trim();  // in the form of "02:00 02:30 08:30"
@@ -1340,45 +1398,45 @@ function add(server, modules){
     const isManager = req.body.manager == 'true';
     const reserverName = req.body.canceller;
     const reserverEmail = req.body.cancellerEmail;
-    
+
     const year = Number(selectedDay.split('/')[2]);
     const month = Number(selectedDay.split('/')[0]);
     const day = Number(selectedDay.split('/')[1]);
 
     // Get array of time in military time in the form of "0200 0230 0830"
     const timeArray = times.split(' ').map(time => {
-        const hour = Number(time.split(':')[0]);
-        const minute = Number(time.split(':')[1]);
-        return hour * 100 + minute;
+      const hour = Number(time.split(':')[0]);
+      const minute = Number(time.split(':')[1]);
+      return hour * 100 + minute;
     });
 
     // Get tier model for the respective tier collection
     let tierModel;
-    switch(Number(selectedTier)) {
-        case 1: tierModel = tier1_schedModel; break;
-        case 2: tierModel = tier2_schedModel; break;
-        case 3: tierModel = tier3_schedModel; break;
+    switch (Number(selectedTier)) {
+      case 1: tierModel = tier1_schedModel; break;
+      case 2: tierModel = tier2_schedModel; break;
+      case 3: tierModel = tier3_schedModel; break;
     }
 
     //display all constants
-    console.log("Selected Tier: "+selectedTier);
-    console.log("Selected Day: "+selectedDay);
-    console.log("Times: "+times);
-    console.log("Seat: "+seat);
-    console.log("Name: "+name);
-    console.log("Email: "+email);
-    console.log("Is Manager: "+isManager);
-    console.log("Year: "+year);
-    console.log("Month: "+month);
-    console.log("Day: "+day);
-    console.log("Time Array: "+timeArray);
+    console.log("Selected Tier: " + selectedTier);
+    console.log("Selected Day: " + selectedDay);
+    console.log("Times: " + times);
+    console.log("Seat: " + seat);
+    console.log("Name: " + name);
+    console.log("Email: " + email);
+    console.log("Is Manager: " + isManager);
+    console.log("Year: " + year);
+    console.log("Month: " + month);
+    console.log("Day: " + day);
+    console.log("Time Array: " + timeArray);
 
     // step 1: check if user (the reserver) exists (name and email) and obtain the _id of the user document
-    userModel.findOne({ username: reserverName, email: reserverEmail }).lean().then(function(user_data) {
+    userModel.findOne({ username: reserverName, email: reserverEmail }).lean().then(function (user_data) {
       if (user_data == null) {
-          let message = 'User not found';
-          console.log("In deleteReservation - " + message);
-          manageResponse(resp,"Deletion Failed",message);
+        let message = 'User not found';
+        console.log("In deleteReservation - " + message);
+        manageResponse(resp, "Deletion Failed", message);
       } else {
         console.log('User found');
         console.log(user_data);
@@ -1392,11 +1450,11 @@ function add(server, modules){
           taken: true,
           cancelled_by: null,
           time_start: { $in: timeArray }
-        }).lean().then(function(reservations) {
+        }).lean().then(function (reservations) {
           if (reservations.length != timeArray.length) {
             let message = 'We’re unable to delete your reservation as the selected slots are currently unavailable for this action. Please try again later or contact our support team for assistance.';
             console.log("In deleteReservation - " + message + " - " + reservations.length + " != " + timeArray.length);
-            manageResponse(resp,"Deletion Failed",message);
+            manageResponse(resp, "Deletion Failed", message);
           } else {
             // step 3: cancel reservation document
 
@@ -1416,11 +1474,11 @@ function add(server, modules){
               }
             };
 
-            tierModel.updateMany(updateQuery, updateValues).then(function(reservations) {
+            tierModel.updateMany(updateQuery, updateValues).then(function (reservations) {
               //create new documents for the cancelled slots
               let newReserveInstances = timeArray.map(time_start => {
-              let endTime = time_start % 100 === 0 ? time_start + 30 : time_start + 70;
-              return {
+                let endTime = time_start % 100 === 0 ? time_start + 30 : time_start + 70;
+                return {
                   seats: seat,
                   reservation_id: null, //objectID type
                   cancelled_by: null,
@@ -1432,14 +1490,14 @@ function add(server, modules){
                   month: month,
                   day: day,
                   year: year
-                  };
+                };
               });
-              
+
               tierModel.insertMany(newReserveInstances).then(() => {
-                  console.log('New reservations created successfully');
-                  manageResponse(resp,"Deletion Successful","Your reservation at TechLite has been successfully deleted. If you have any questions or need further assistance, please don't hesitate to contact us. Thank you.");
+                console.log('New reservations created successfully');
+                manageResponse(resp, "Deletion Successful", "Your reservation at TechLite has been successfully deleted. If you have any questions or need further assistance, please don't hesitate to contact us. Thank you.");
               }).catch(errorFn);
-              
+
             }).catch(errorFn);
           }
         }).catch(errorFn);
@@ -1448,20 +1506,20 @@ function add(server, modules){
   });
 
   // view server post request of inactive reservations given reservation_id
-  server.post('/view-reservation', auth.requireAuth, async function(req, resp) {
-    let respdata = await manageReservation(req.body.reservation_id,resp);
+  server.post('/view-reservation', auth.requireAuth, async function (req, resp) {
+    let respdata = await manageReservation(req.body.reservation_id, resp);
     respdata.layout = 'index';
     respdata.title = 'TechLite - View Reservation';
     console.log("respdata: " + respdata);
-    resp.render('view_reservation',respdata);
+    resp.render('view_reservation', respdata);
   });
 
   // get the user_reservation post request information and send it as a string
-  server.post('/get-user-reservation-str' , async function(req, resp) {
+  server.post('/get-user-reservation-str', async function (req, resp) {
     // elements passed: username
     const username = req.body.username;
 
-    const user_id = await userModel.findOne({ username: username }).lean().then(function(user) {
+    const user_id = await userModel.findOne({ username: username }).lean().then(function (user) {
       return user._id;
     }).catch(errorFn);
 
@@ -1472,7 +1530,7 @@ function add(server, modules){
         { reserved_for: user_id }
       ]
     };
-    userReservationModel.find(searchQuery).lean().then(async function(user_reservations) {
+    userReservationModel.find(searchQuery).lean().then(async function (user_reservations) {
       // get the date of the user_reservation object by looking for _id in the tiermodels collections
       let user_reservations_strArray = [];
 
@@ -1482,7 +1540,7 @@ function add(server, modules){
         let reservation_id = user_reservation._id;
 
         let tierModel;
-        switch(tier) {
+        switch (tier) {
           case 1: tierModel = tier1_schedModel; break;
           case 2: tierModel = tier2_schedModel; break;
           case 3: tierModel = tier3_schedModel; break;
@@ -1503,7 +1561,7 @@ function add(server, modules){
     }).catch(errorFn);
   });
 
-  
+
 }
 
 

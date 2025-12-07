@@ -1,606 +1,152 @@
-<div class="admin-panel-container">
-  <a href="/profile" class="back-button">
-    <i class="fa fa-arrow-left"></i> Back to Profile
-  </a>
-  <h1>Admin Panel</h1>
-  <p class="subtitle">Manage Admin and Manager Accounts</p>
+{{> preload}}
+{{> header}}
 
-  <div class="admin-content">
-    <div class="accounts-section">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-        <h2 style="margin: 0;">Admin & Manager Accounts</h2>
-        <button id="adminCreateAccountBtn" class="create-account-btn">
-          <i class="fa fa-user-plus"></i> Create Account
-        </button>
+<link rel="stylesheet" href="/assets/css/admin_panel.css">
+
+<!-- Cover Start -->
+<div class="cover-container" id="coverContainer">
+  <div class="cover-overlay" id="coverOverlay"></div>
+  <div class="cover-banner" id="coverBannerContainer"></div>
+</div>
+<!-- Cover End -->
+
+<div class="container">
+  <div class="admin-panel-container">
+    <a href="/profile" class="back-button">
+      <i class="fa fa-arrow-left"></i> Back to Profile
+    </a>
+    <h1>Admin Panel</h1>
+    <p class="subtitle">Manage Admin and Manager Accounts</p>
+
+    <!-- Toggle Buttons -->
+    <div class="view-toggle">
+      <button id="toggleAccounts" class="toggle-btn active">
+        <i class="fa fa-users"></i> Manage Accounts
+      </button>
+      <button id="toggleLogs" class="toggle-btn">
+        <i class="fa fa-file-text"></i> View Logs
+      </button>
+    </div>
+
+    <div class="admin-content">
+      <!-- Accounts Section -->
+      <div id="accountsSection" class="accounts-section">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+          <h2 style="margin: 0;">Admin & Manager Accounts</h2>
+          <button id="adminCreateAccountBtn" class="create-account-btn">
+            <i class="fa fa-user-plus"></i> Create Account
+          </button>
+        </div>
+
+        <div id="loading-spinner" class="loading-spinner" style="display: none;">
+          <p>Loading accounts...</p>
+        </div>
+
+        <table id="accounts-table" class="accounts-table" style="display: none;">
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Email</th>
+              <th>Display Name</th>
+              <th>Role</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="accounts-tbody">
+            <!-- Populated by JavaScript -->
+          </tbody>
+        </table>
+
+        <div id="no-accounts" class="no-accounts-message" style="display: none;">
+          <p>No admin or manager accounts found.</p>
+        </div>
       </div>
-      
-      <div id="loading-spinner" class="loading-spinner" style="display: none;">
-        <p>Loading accounts...</p>
+
+      <!-- Logs Section -->
+      <div id="logsSection" class="logs-section" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+          <h2 style="margin: 0;">System Logs</h2>
+          <div style="display: flex; gap: 10px;">
+            <select id="logFileSelect" class="log-file-select">
+              <option value="">Select a log file...</option>
+              <option value="validation_errors.log">Validation Errors</option>
+              <option value="authentication.log">Authentication</option>
+              <option value="access_control.log">Access Control</option>
+            </select>
+            <button id="refreshLogsBtn" class="action-btn refresh-btn" style="display: none;">
+              <i class="fa fa-refresh"></i> Refresh
+            </button>
+            <button id="downloadLogBtn" class="action-btn download-btn" style="display: none;">
+              <i class="fa fa-download"></i> Download
+            </button>
+          </div>
+        </div>
+
+        <div id="log-loading" class="loading-spinner" style="display: none;">
+          <p>Loading log file...</p>
+        </div>
+
+        <div id="log-content-container" style="display: none;">
+          <pre id="log-content" class="log-content"></pre>
+        </div>
+
+        <div id="no-log-selected" class="no-accounts-message">
+          <p>Select a log file to view its contents.</p>
+        </div>
       </div>
+    </div>
+  </div>
 
-      <table id="accounts-table" class="accounts-table" style="display: none;">
-        <thead>
-          <tr>
-            <th>Username</th>
-            <th>Email</th>
-            <th>Display Name</th>
-            <th>Role</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody id="accounts-tbody">
-          <!-- Populated by JavaScript -->
-        </tbody>
-      </table>
+  <div id="adminCreateAccountPopup" class="create-account-popup" style="display: none;">
+    <a href="#" class="close">&times;</a>
+    <h4>Create Admin or Manager Account</h4>
+    <form name="createUserAdmin" id="createUserAdminForm"
+      onsubmit="event.preventDefault(); validateAndCreateAdminAccount()">
+      <input type="text" name="newUsername" class="form-control" placeholder="Username" maxlength="255" required />
+      <input type="email" name="email" class="form-control" placeholder="Email" maxlength="255"
+        pattern="^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$" title="Please enter a valid email address"
+        required />
+      <small class="email-error-message"
+        style="display: none; color: #db3636; font-size: 12px; margin-top: 5px;">Invalid
+        email format</small>
+      <input type="text" name="displayName" class="form-control" placeholder="Display Name (Optional)"
+        maxlength="255" />
+      <input type="password" name="newPassword" class="form-control" placeholder="Password" maxlength="255" required />
+      <input type="password" name="confirmPassword" class="form-control" placeholder="Confirm Password" maxlength="255"
+        required />
+      <select name="accountType" class="form-control" required>
+        <option value="">Select Role</option>
+        <option value="admin">Admin</option>
+        <option value="manager">Manager</option>
+      </select>
+      <input class="btn create-account" type="submit" value="Create Account" />
+    </form>
+  </div>
 
-      <div id="no-accounts" class="no-accounts-message" style="display: none;">
-        <p>No admin or manager accounts found.</p>
+  <div id="editRolePopup" class="create-account-popup" style="display: none;">
+    <a href="#" class="close">&times;</a>
+    <h4>Edit User Role</h4>
+    <div style="margin-bottom: 20px;">
+      <p style="color: #ffffff; margin-bottom: 10px;">User: <strong id="editRoleUsername"></strong></p>
+      <label for="editRoleSelect" style="color: #ffffff; display: block; margin-bottom: 10px;">Select Role:</label>
+      <select id="editRoleSelect" class="form-control" style="margin-bottom: 20px;">
+        <option value="manager">Manager</option>
+        <option value="admin">Admin</option>
+      </select>
+      <div style="display: flex; gap: 10px;">
+        <button class="btn create-account" onclick="event.preventDefault(); saveRoleChange()" style="flex: 1;">Save
+          Changes</button>
+        <button class="btn login"
+          onclick="event.preventDefault(); togglePopup(document.getElementById('editRolePopup'))"
+          style="flex: 1; background-color: #6c757d;">Cancel</button>
       </div>
     </div>
   </div>
 </div>
-
-<div id="adminCreateAccountPopup" class="create-account-popup" style="display: none;">
-  <a href="#" class="close">&times;</a>
-  <h4>Create Admin or Manager Account</h4>
-  <form name="createUserAdmin" id="createUserAdminForm" onsubmit="event.preventDefault(); validateAndCreateAdminAccount()">
-    <input type="text" name="newUsername" class="form-control" placeholder="Username" maxlength="255" required/>
-    <input type="email" name="email" class="form-control" placeholder="Email" maxlength="255" pattern="^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$" title="Please enter a valid email address" required/>
-    <small class="email-error-message" style="display: none; color: #db3636; font-size: 12px; margin-top: 5px;">Invalid email format</small>
-    <input type="text" name="displayName" class="form-control" placeholder="Display Name (Optional)" maxlength="255"/>
-    <input type="password" name="newPassword" class="form-control" placeholder="Password" maxlength="255" required/>
-    <input type="password" name="confirmPassword" class="form-control" placeholder="Confirm Password" maxlength="255" required/>
-    <select name="accountType" class="form-control" required>
-      <option value="">Select Role</option>
-      <option value="admin">Admin</option>
-      <option value="manager">Manager</option>
-    </select>
-    <input class="btn create-account" type="submit" value="Create Account" />
-  </form>
 </div>
 
-<div id="editRolePopup" class="create-account-popup" style="display: none;">
-  <a href="#" class="close">&times;</a>
-  <h4>Edit User Role</h4>
-  <div style="margin-bottom: 20px;">
-    <p style="color: #ffffff; margin-bottom: 10px;">User: <strong id="editRoleUsername"></strong></p>
-    <label for="editRoleSelect" style="color: #ffffff; display: block; margin-bottom: 10px;">Select Role:</label>
-    <select id="editRoleSelect" class="form-control" style="margin-bottom: 20px;">
-      <option value="manager">Manager</option>
-      <option value="admin">Admin</option>
-    </select>
-    <div style="display: flex; gap: 10px;">
-      <button class="btn create-account" onclick="event.preventDefault(); saveRoleChange()" style="flex: 1;">Save Changes</button>
-      <button class="btn login" onclick="event.preventDefault(); togglePopup(document.getElementById('editRolePopup'))" style="flex: 1; background-color: #6c757d;">Cancel</button>
-    </div>
-  </div>
-</div>
-
-<style>
-  .admin-panel-container {
-    max-width: 1000px;
-    margin: 0 auto;
-    padding: 20px;
-  }
-
-  .back-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 20px;
-    background-color: rgba(219, 54, 54, 0.1);
-    color: #db3636;
-    text-decoration: none;
-    border: 1px solid #db3636;
-    border-radius: 25px;
-    font-size: 15px;
-    font-weight: 400;
-    transition: all 0.3s ease;
-    margin-bottom: 20px;
-  }
-
-  .back-button:hover {
-    border-color: #db3636;
-    background-color: #db3636;
-    color: #fff;
-  }
-
-  .back-button i {
-    font-size: 14px;
-  }
-
-  .admin-panel-container h1 {
-    color: #999999;
-    margin-bottom: 10px;
-  }
-
-  .subtitle {
-    color: #666;
-    margin-bottom: 30px;
-    font-size: 14px;
-  }
-
-  .admin-content {
-    background: #f9f9f9;
-    border-radius: 8px;
-    padding: 20px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-  }
-
-  .accounts-section h2 {
-    color: #333;
-    margin-bottom: 20px;
-    font-size: 18px;
-  }
-
-  .accounts-table {
-    width: 100%;
-    border-collapse: collapse;
-    background: white;
-    border-radius: 6px;
-    overflow: hidden;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-  }
-
-  .accounts-table thead {
-    background: #007bff;
-    color: white;
-  }
-
-  .accounts-table th {
-    padding: 12px;
-    text-align: left;
-    font-weight: 600;
-  }
-
-  .accounts-table td {
-    padding: 12px;
-    border-bottom: 1px solid #eee;
-  }
-
-  .accounts-table tbody tr:hover {
-    background: #f5f5f5;
-  }
-
-  .role-badge {
-    display: inline-block;
-    padding: 4px 12px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 600;
-  }
-
-  .role-badge.admin {
-    background: #dc3545;
-    color: white;
-  }
-
-  .role-badge.manager {
-    background: #ffc107;
-    color: #333;
-  }
-
-  .action-buttons {
-    display: flex;
-    gap: 8px;
-  }
-
-  .action-btn {
-    padding: 6px 12px;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 12px;
-    transition: all 0.3s ease;
-  }
-
-  .edit-btn {
-    background: #007bff;
-    color: white;
-  }
-
-  .edit-btn:hover {
-    background: #0056b3;
-  }
-
-  .loading-spinner {
-    text-align: center;
-    padding: 40px;
-    color: #666;
-  }
-
-  .no-accounts-message {
-    text-align: center;
-    padding: 40px;
-    color: #999;
-  }
-
-  .create-account-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 20px;
-    background-color: #28a745;
-    color: white;
-    border: none;
-    border-radius: 25px;
-    font-size: 15px;
-    font-weight: 400;
-    cursor: pointer;
-    transition: all 0.3s ease;
-  }
-
-  .create-account-btn:hover {
-    background-color: #218838;
-  }
-
-  .create-account-btn i {
-    font-size: 14px;
-  }
-
-  /* Ensure popup and close button are clickable */
-  #adminCreateAccountPopup {
-    pointer-events: auto !important;
-  }
-
-  #adminCreateAccountPopup .close {
-    cursor: pointer !important;
-    z-index: 1001 !important;
-    pointer-events: auto !important;
-    text-decoration: none !important;
-    display: block !important;
-  }
-
-  #adminCreateAccountPopup .close:hover {
-    opacity: 0.8;
-  }
-</style>
-
-<script>
-  let currentUsername = null;
-
-  document.addEventListener('DOMContentLoaded', function() {
-    // Setup popup event listeners
-    const createAccountBtn = document.getElementById('adminCreateAccountBtn');
-    const createAccountPopup = document.getElementById('adminCreateAccountPopup');
-
-    if (createAccountBtn && createAccountPopup) {
-      createAccountBtn.addEventListener('click', function() {
-        togglePopup(createAccountPopup);
-      });
-
-      // Setup close button with direct handler
-      const closeBtn = createAccountPopup.querySelector('a.close');
-      if (closeBtn) {
-        // Use capture phase to ensure we catch it first
-        closeBtn.addEventListener('click', function(e) {
-          e.preventDefault();
-          e.stopPropagation();
-          e.stopImmediatePropagation();
-          
-          console.log('Close button clicked'); // Debug log
-          
-          // Force close the popup
-          createAccountPopup.style.display = 'none';
-          if (document.body) {
-            document.body.classList.remove('body-no-scroll');
-            document.body.classList.remove('popup-active');
-          }
-          
-          // Reset form
-          const form = document.getElementById('createUserAdminForm');
-          if (form) {
-            form.reset();
-          }
-          
-          return false;
-        }, true); // Use capture phase
-      }
-
-      // Setup edit role popup close button
-      const editRolePopup = document.getElementById('editRolePopup');
-      if (editRolePopup) {
-        const editRoleCloseBtn = editRolePopup.querySelector('a.close');
-        if (editRoleCloseBtn) {
-          editRoleCloseBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            e.stopImmediatePropagation();
-            togglePopup(editRolePopup);
-            return false;
-          }, true);
-        }
-      }
-    }
-
-    // Get current user's username first
-    fetch('/obtain-credentials', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      }
-    })
-    .then(response => response.json())
-    .then(data => {
-      if (data.user && data.user.username) {
-        currentUsername = data.user.username;
-      }
-      loadAdminManagerAccounts();
-    })
-    .catch(error => {
-      console.error('Error obtaining credentials:', error);
-      loadAdminManagerAccounts();
-    });
-  });
-
-  function loadAdminManagerAccounts() {
-    const loadingSpinner = document.getElementById('loading-spinner');
-    const accountsTable = document.getElementById('accounts-table');
-    const noAccounts = document.getElementById('no-accounts');
-    const accountsTbody = document.getElementById('accounts-tbody');
-
-    loadingSpinner.style.display = 'block';
-    accountsTable.style.display = 'none';
-    noAccounts.style.display = 'none';
-
-    fetch('/get-admin-manager-accounts', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      }
-    })
-    .then(response => response.json())
-    .then(data => {
-      loadingSpinner.style.display = 'none';
-
-      if (!data.accounts || data.accounts.length === 0) {
-        noAccounts.style.display = 'block';
-        return;
-      }
-
-      // Filter out current user as an extra safety measure
-      const filteredAccounts = data.accounts.filter(account => {
-        return account.username !== currentUsername;
-      });
-
-      if (filteredAccounts.length === 0) {
-        noAccounts.style.display = 'block';
-        return;
-      }
-
-      // Populate table
-      accountsTbody.innerHTML = '';
-      filteredAccounts.forEach(account => {
-        const roleText = account.is_admin ? 'Admin' : 'Manager';
-        const roleBadgeClass = account.is_admin ? 'admin' : 'manager';
-        
-        const row = document.createElement('tr');
-        row.innerHTML = `
-          <td>${escapeHtml(account.username || 'N/A')}</td>
-          <td>${escapeHtml(account.email || 'N/A')}</td>
-          <td>${escapeHtml(account.display || 'N/A')}</td>
-          <td><span class="role-badge ${roleBadgeClass}">${roleText}</span></td>
-          <td>
-            <div class="action-buttons">
-              <button class="action-btn edit-btn" onclick="openEditRolePopup('${account._id}', '${escapeHtml(account.username)}', ${account.is_admin ? 'true' : 'false'}, ${account.is_manager ? 'true' : 'false'})">Edit Role</button>
-            </div>
-          </td>
-        `;
-        accountsTbody.appendChild(row);
-      });
-
-      accountsTable.style.display = 'table';
-    })
-    .catch(error => {
-      console.error('Error loading accounts:', error);
-      loadingSpinner.style.display = 'none';
-      noAccounts.style.display = 'block';
-      noAccounts.innerHTML = '<p>Error loading accounts. Please try again.</p>';
-    });
-  }
-
-  function openEditRolePopup(accountId, username, isAdmin, isManager) {
-    // Store current account info
-    window.currentEditAccount = {
-      id: accountId,
-      username: username,
-      isAdmin: isAdmin,
-      isManager: isManager
-    };
-
-    // Set the popup content
-    document.getElementById('editRoleUsername').textContent = username;
-    const roleSelect = document.getElementById('editRoleSelect');
-    
-    // Set current role
-    if (isAdmin) {
-      roleSelect.value = 'admin';
-    } else if (isManager) {
-      roleSelect.value = 'manager';
-    } else {
-      // If user is neither admin nor manager, default to manager
-      roleSelect.value = 'manager';
-    }
-
-    // Show the popup
-    togglePopup(document.getElementById('editRolePopup'));
-  }
-
-  async function saveRoleChange() {
-    if (!window.currentEditAccount) {
-      return;
-    }
-
-    const roleSelect = document.getElementById('editRoleSelect');
-    const selectedRole = roleSelect.value;
-    const accountId = window.currentEditAccount.id;
-    const username = window.currentEditAccount.username;
-
-    const is_admin = selectedRole === 'admin';
-    const is_manager = selectedRole === 'manager';
-
-    try {
-      const response = await fetch('/update-user-role', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          accountId: accountId,
-          username: username,
-          is_admin: is_admin,
-          is_manager: is_manager
-        })
-      });
-
-      // Check if response is ok
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error('Response error:', response.status, errorText);
-        alert(`Error: ${response.status} - Failed to update role`);
-        return;
-      }
-
-      const result = await response.json();
-      console.log('Update role response:', result);
-      
-      if (result.success) {
-        alert(`Role updated successfully for ${username}`);
-        togglePopup(document.getElementById('editRolePopup'));
-        // Reload the accounts list
-        loadAdminManagerAccounts();
-      } else {
-        alert(result.message || 'Error updating role');
-      }
-    } catch (error) {
-      console.error('Error updating role:', error);
-      alert(`Error updating role. Please try again.`);
-    }
-  }
-
-  function escapeHtml(text) {
-    if (!text) return '';
-    const map = {
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#039;'
-    };
-    return text.replace(/[&<>"']/g, m => map[m]);
-  }
-
-  // Toggle popup function - matches techlite.js implementation
-  function togglePopup(popup) {
-    if (!popup) return;
-    
-    const body = document.body;
-    if (popup.style.display === "block") {
-      popup.style.display = "none";
-      body.classList.remove("body-no-scroll");
-      body.classList.remove("popup-active");
-    } else {
-      popup.style.display = "block";
-      body.classList.add("body-no-scroll");
-      body.classList.add("popup-active");
-      popup.style.pointerEvents = "all";
-    }
-  }
-
-  // Validation function for admin account creation
-  function validateAdminAccountCreation() {
-    const form = document.getElementById('createUserAdminForm');
-    const username = form.querySelector('input[name="newUsername"]').value.trim();
-    const email = form.querySelector('input[name="email"]').value.trim();
-    const password = form.querySelector('input[name="newPassword"]').value;
-    const confirmPassword = form.querySelector('input[name="confirmPassword"]').value;
-    const accountType = form.querySelector('select[name="accountType"]').value;
-
-    // Validate form values
-    if (!username || !email || !password || !confirmPassword || !accountType) {
-      alert("All fields must be filled out");
-      return false;
-    }
-
-    // Username validation
-    const usernameRegex = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
-    if (!usernameRegex.test(username)) {
-      alert("Username must only contain letters, numbers, and underscores, and must start with a letter or underscore.");
-      return false;
-    }
-
-    // Email validation
-    const emailRegex = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
-    if (!emailRegex.test(email)) {
-      alert("Invalid email format");
-      return false;
-    }
-
-    if (password !== confirmPassword) {
-      alert("Passwords do not match");
-      return false;
-    }
-
-    // Password validation
-    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-    if (!passwordRegex.test(password)) {
-      alert("Password must contain at least 8 characters, 1 uppercase letter, 1 lowercase letter, 1 numeric, and 1 special character.");
-      return false;
-    }
-
-    return true;
-  }
-
-  // Create admin account function
-  async function validateAndCreateAdminAccount() {
-    if (!validateAdminAccountCreation()) {
-      return;
-    }
-
-    const form = document.getElementById('createUserAdminForm');
-    const username = form.querySelector('input[name="newUsername"]').value.trim();
-    const email = form.querySelector('input[name="email"]').value.trim();
-    const displayName = form.querySelector('input[name="displayName"]').value.trim();
-    const password = form.querySelector('input[name="newPassword"]').value;
-    const confirmPassword = form.querySelector('input[name="confirmPassword"]').value;
-    const accountType = form.querySelector('select[name="accountType"]').value;
-
-    const is_admin = accountType === 'admin';
-    const is_manager = accountType === 'manager';
-
-    const data = {
-      username: username,
-      email: email,
-      display: displayName,
-      password: password,
-      confirmPassword: confirmPassword,
-      is_manager: is_manager,
-      is_admin: is_admin
-    };
-
-    try {
-      const response = await fetch('/create-admin-account', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(data)
-      });
-
-      const result = await response.json();
-      
-      if (result.valid) {
-        alert(result.reason || 'Account created successfully!');
-        form.reset();
-        togglePopup(document.getElementById('adminCreateAccountPopup'));
-        // Reload the accounts list
-        loadAdminManagerAccounts();
-      } else {
-        alert(result.reason || 'Error creating account');
-      }
-    } catch (error) {
-      console.error('Error creating account:', error);
-      alert('Error creating account. Please try again.');
-    }
-  }
-</script>
+<script src="/assets/js/admin_panel.js"></script>
+<script src="/assets/js/admin_logs.js"></script>
+
+{{> contact}}
+{{> footer}}

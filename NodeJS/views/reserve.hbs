@@ -1,11 +1,10 @@
+<!-- Preload Start-->
+{{> preload}}
+<!-- Preload End-->
 
-        <!-- Preload Start-->
-        {{> preload}}
-        <!-- Preload End-->
-    
-      <!-- Header Start-->
-        {{> header}}
-      <!-- Header End -->
+<!-- Header Start-->
+{{> header}}
+<!-- Header End -->
 
 {{!-- critical for a freature --}}
 {{#if isPreselect}}
@@ -43,7 +42,7 @@
 
         <div class="tier-selection">
             <label for="tierSelect">Choose a Tier:</label>
-            <select id="tierSelect" class="tier-select" onchange="validateSelection()">
+            <select id="tierSelect" class="tier-select">
                 <option value="">Select a Tier</option>
                 <option value="tier1">Tier 1</option>
                 <option value="tier2">Tier 2</option>
@@ -72,26 +71,26 @@
         <!-- Reservation Form -->
         <div id="reservationForm" class="reservation-form" style="display:none;">
             <form name="reservationForm" action="reserve-form" method="post" onsubmit="return submitReservation()">
-            <div class="reservation-form-fields-container" style="display:block;">
-                <label for="name">Name:</label>
-                <input type="text" id="reservationName" name="name" placeholder="Username" maxlength="255" readonly>
-                
-                <label for="email">Email:</label>
-                <input type="email" id="reservationEmail" name="email" placeholder="Email" maxlength="255" readonly>
-            </div>
-            <div class="reservation-form-buttons-container">
-                <input type="submit" name="submitBtn" value="Reserve">
-                <button type="button" id="deleteButtonRes" style="display:none;">Delete</button>
-            </div>
-            {{!-- hidden input utility for selected tier, day, time/s, #seat --}}
-            <input type="hidden" name="selectedTier">
-            <input type="hidden" name="selectedDay">
-            <input type="hidden" name="time">
-            <input type="hidden" name="seat">
-            <input type="hidden" name="reserveManager">
-            <input type="hidden" name="reserverName">
-            <input type="hidden" name="reserverEmail">
-            <input type="hidden" name="submitType" value="reserve">
+                <div class="reservation-form-fields-container" style="display:block;">
+                    <label for="name">Name:</label>
+                    <input type="text" id="reservationName" name="name" placeholder="Username" maxlength="255" readonly>
+
+                    <label for="email">Email:</label>
+                    <input type="email" id="reservationEmail" name="email" placeholder="Email" maxlength="255" readonly>
+                </div>
+                <div class="reservation-form-buttons-container">
+                    <input type="submit" name="submitBtn" value="Reserve">
+                    <button type="button" id="deleteButtonRes" style="display:none;">Delete</button>
+                </div>
+                {{!-- hidden input utility for selected tier, day, time/s, #seat --}}
+                <input type="hidden" name="selectedTier">
+                <input type="hidden" name="selectedDay">
+                <input type="hidden" name="time">
+                <input type="hidden" name="seat">
+                <input type="hidden" name="reserveManager">
+                <input type="hidden" name="reserverName">
+                <input type="hidden" name="reserverEmail">
+                <input type="hidden" name="submitType" value="reserve">
             </form>
         </div>
     </div>
@@ -105,6 +104,6 @@
 
 <!-- Contact Start -->
 {{> contact}}
-  <!-- Contact End -->
-  
-  {{> footer}}
+<!-- Contact End -->
+
+{{> footer}}

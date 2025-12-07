@@ -1,0 +1,20 @@
+[2025-12-08 02:30:15] [DENIED] Access denied - User: "regular_user", Attempted action: "Access admin panel", Reason: Insufficient privileges
+[2025-12-08 02:31:22] [DENIED] Access denied - User: "manager1", Attempted action: "Delete user account", Reason: Admin-only action
+[2025-12-08 02:32:40] [DENIED] Access denied - User: "guest", Attempted action: "View reservations", Reason: Not authenticated
+[2025-12-08 02:33:55] [DENIED] Access denied - User: "john_doe", Attempted action: "Access system logs", Reason: Admin-only resource
+[2025-12-08 02:34:18] [DENIED] Access denied - User: "manager2", Attempted action: "Create admin account", Reason: Insufficient privileges
+[2025-12-08 02:35:30] [DENIED] Access denied - User: "alice_smith", Attempted action: "Modify tier pricing", Reason: Manager-only action
+[2025-12-08 02:36:45] [DENIED] Access denied - User: "anonymous", Attempted action: "Make reservation", Reason: Authentication required
+[2025-12-08 02:37:12] [DENIED] Access denied - User: "bob_jones", Attempted action: "View all user data", Reason: Privacy violation attempt
+[2025-12-08 02:38:28] [DENIED] Access denied - User: "regular_user", Attempted action: "Access database directly", Reason: Unauthorized database access
+[2025-12-08 02:39:50] [DENIED] Access denied - User: "manager1", Attempted action: "Change user roles", Reason: Admin-only action
+[2025-12-08 02:40:15] [DENIED] Access denied - User: "test_user", Attempted action: "Download system files", Reason: Unauthorized file access
+[2025-12-08 02:41:33] [DENIED] Access denied - User: "john_doe", Attempted action: "Access /admin_panel", Reason: Not an admin
+[2025-12-08 02:42:48] [DENIED] Access denied - User: "guest", Attempted action: "Edit reservation", Reason: Not the reservation owner
+[2025-12-08 02:43:20] [DENIED] Access denied - User: "alice_smith", Attempted action: "Cancel other user's reservation", Reason: Unauthorized action
+[2025-12-08 02:44:35] [DENIED] Access denied - User: "hacker123", Attempted action: "Access API endpoint /api/users", Reason: Invalid API key
+[2025-12-08 02:45:50] [DENIED] Access denied - User: "manager2", Attempted action: "View system configuration", Reason: Admin-only resource
+[2025-12-08 02:46:18] [DENIED] Access denied - User: "bob_jones", Attempted action: "Execute database migration", Reason: Unauthorized operation
+[2025-12-08 02:47:40] [DENIED] Access denied - User: "regular_user", Attempted action: "Access search accounts", Reason: Manager/Admin only
+[2025-12-08 02:48:55] [DENIED] Access denied - IP: 203.0.113.50, Attempted action: "Brute force attack detected", Reason: Malicious activity
+[2025-12-08 02:49:22] [DENIED] Access denied - User: "john_doe", Attempted action: "Modify database schema", Reason: Unauthorized database operation
