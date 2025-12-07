@@ -781,6 +781,47 @@ function add(server, modules){
 
   });
 
+  // get all admin and manager accounts (admin only)
+  server.post('/get-admin-manager-accounts', function(req, resp) {
+    console.log('Getting admin and manager accounts...');
+
+    // Check if user is admin
+    if (!req.session || !req.session.user || !req.session.user.is_admin) {
+      console.log('Unauthorized access attempt to admin accounts');
+      return resp.status(403).send({ error: 'Unauthorized: Admin access required' });
+    }
+
+    const currentUsername = req.session.user.username;
+
+    let searchQuery = {
+      $or: [
+        { is_admin: true },
+        { is_manager: true }
+      ]
+    };
+
+    userModel.find(searchQuery).lean().then(function(accounts) {
+      console.log('Admin and manager accounts retrieved');
+      console.log('Total accounts:', accounts.length);
+
+      // Format accounts for frontend display and exclude current user
+      let formattedAccounts = accounts
+        .filter(account => account.username !== currentUsername) // Exclude current user
+        .map(account => ({
+          _id: account._id,
+          username: account.username,
+          email: account.email,
+          display: account.display,
+          is_manager: account.is_manager,
+          is_admin: account.is_admin
+        }));
+
+      console.log('Accounts after filtering current user:', formattedAccounts.length);
+
+      resp.send({ accounts: formattedAccounts });
+    }).catch(errorFn);
+  });
+
   // reservation post request (from search) based on reservation_id and tier
   server.post('/add-reservation', async function(req, resp) {
     let reservation_id = req.body.reservation_id;

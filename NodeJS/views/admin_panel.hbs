@@ -1,0 +1,466 @@
+<div class="admin-panel-container">
+  <a href="/profile" class="back-button">
+    <i class="fa fa-arrow-left"></i> Back to Profile
+  </a>
+  <h1>Admin Panel</h1>
+  <p class="subtitle">Manage Admin and Manager Accounts</p>
+
+  <div class="admin-content">
+    <div class="accounts-section">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2 style="margin: 0;">Admin & Manager Accounts</h2>
+        <button id="adminCreateAccountBtn" class="create-account-btn">
+          <i class="fa fa-user-plus"></i> Create Account
+        </button>
+      </div>
+      
+      <div id="loading-spinner" class="loading-spinner" style="display: none;">
+        <p>Loading accounts...</p>
+      </div>
+
+      <table id="accounts-table" class="accounts-table" style="display: none;">
+        <thead>
+          <tr>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Display Name</th>
+            <th>Role</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="accounts-tbody">
+          <!-- Populated by JavaScript -->
+        </tbody>
+      </table>
+
+      <div id="no-accounts" class="no-accounts-message" style="display: none;">
+        <p>No admin or manager accounts found.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="adminCreateAccountPopup" class="create-account-popup" style="display: none;">
+  <a href="#" class="close">&times;</a>
+  <h4>Create Admin or Manager Account</h4>
+  <form name="createUserAdmin" id="createUserAdminForm" onsubmit="event.preventDefault(); validateAndCreateAdminAccount()">
+    <input type="text" name="newUsername" class="form-control" placeholder="Username" required/>
+    <input type="email" name="email" class="form-control" placeholder="Email" required/>
+    <input type="text" name="displayName" class="form-control" placeholder="Display Name (Optional)"/>
+    <input type="password" name="newPassword" class="form-control" placeholder="Password" required/>
+    <input type="password" name="confirmPassword" class="form-control" placeholder="Confirm Password" required/>
+    <select name="accountType" class="form-control" required>
+      <option value="">Select Role</option>
+      <option value="admin">Admin</option>
+      <option value="manager">Manager</option>
+    </select>
+    <input class="btn create-account" type="submit" value="Create Account" />
+  </form>
+</div>
+
+<style>
+  .admin-panel-container {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  .back-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background-color: rgba(219, 54, 54, 0.1);
+    color: #db3636;
+    text-decoration: none;
+    border: 1px solid #db3636;
+    border-radius: 25px;
+    font-size: 15px;
+    font-weight: 400;
+    transition: all 0.3s ease;
+    margin-bottom: 20px;
+  }
+
+  .back-button:hover {
+    border-color: #db3636;
+    background-color: #db3636;
+    color: #fff;
+  }
+
+  .back-button i {
+    font-size: 14px;
+  }
+
+  .admin-panel-container h1 {
+    color: #999999;
+    margin-bottom: 10px;
+  }
+
+  .subtitle {
+    color: #666;
+    margin-bottom: 30px;
+    font-size: 14px;
+  }
+
+  .admin-content {
+    background: #f9f9f9;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+
+  .accounts-section h2 {
+    color: #333;
+    margin-bottom: 20px;
+    font-size: 18px;
+  }
+
+  .accounts-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+
+  .accounts-table thead {
+    background: #007bff;
+    color: white;
+  }
+
+  .accounts-table th {
+    padding: 12px;
+    text-align: left;
+    font-weight: 600;
+  }
+
+  .accounts-table td {
+    padding: 12px;
+    border-bottom: 1px solid #eee;
+  }
+
+  .accounts-table tbody tr:hover {
+    background: #f5f5f5;
+  }
+
+  .role-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .role-badge.admin {
+    background: #dc3545;
+    color: white;
+  }
+
+  .role-badge.manager {
+    background: #ffc107;
+    color: #333;
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 8px;
+  }
+
+  .action-btn {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.3s ease;
+  }
+
+  .view-btn {
+    background: #28a745;
+    color: white;
+  }
+
+  .view-btn:hover {
+    background: #218838;
+  }
+
+  .remove-btn {
+    background: #dc3545;
+    color: white;
+  }
+
+  .remove-btn:hover {
+    background: #c82333;
+  }
+
+  .loading-spinner {
+    text-align: center;
+    padding: 40px;
+    color: #666;
+  }
+
+  .no-accounts-message {
+    text-align: center;
+    padding: 40px;
+    color: #999;
+  }
+
+  .create-account-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background-color: #28a745;
+    color: white;
+    border: none;
+    border-radius: 25px;
+    font-size: 15px;
+    font-weight: 400;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .create-account-btn:hover {
+    background-color: #218838;
+  }
+
+  .create-account-btn i {
+    font-size: 14px;
+  }
+</style>
+
+<script>
+  let currentUsername = null;
+
+  document.addEventListener('DOMContentLoaded', function() {
+    // Setup popup event listeners
+    const createAccountBtn = document.getElementById('adminCreateAccountBtn');
+    const createAccountPopup = document.getElementById('adminCreateAccountPopup');
+    const closeBtns = createAccountPopup.querySelectorAll('.close');
+
+    if (createAccountBtn) {
+      createAccountBtn.addEventListener('click', function() {
+        togglePopup(createAccountPopup);
+      });
+    }
+
+    closeBtns.forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        togglePopup(createAccountPopup);
+      });
+    });
+
+    // Get current user's username first
+    fetch('/obtain-credentials', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.user && data.user.username) {
+        currentUsername = data.user.username;
+      }
+      loadAdminManagerAccounts();
+    })
+    .catch(error => {
+      console.error('Error obtaining credentials:', error);
+      loadAdminManagerAccounts();
+    });
+  });
+
+  function loadAdminManagerAccounts() {
+    const loadingSpinner = document.getElementById('loading-spinner');
+    const accountsTable = document.getElementById('accounts-table');
+    const noAccounts = document.getElementById('no-accounts');
+    const accountsTbody = document.getElementById('accounts-tbody');
+
+    loadingSpinner.style.display = 'block';
+    accountsTable.style.display = 'none';
+    noAccounts.style.display = 'none';
+
+    fetch('/get-admin-manager-accounts', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      loadingSpinner.style.display = 'none';
+
+      if (!data.accounts || data.accounts.length === 0) {
+        noAccounts.style.display = 'block';
+        return;
+      }
+
+      // Filter out current user as an extra safety measure
+      const filteredAccounts = data.accounts.filter(account => {
+        return account.username !== currentUsername;
+      });
+
+      if (filteredAccounts.length === 0) {
+        noAccounts.style.display = 'block';
+        return;
+      }
+
+      // Populate table
+      accountsTbody.innerHTML = '';
+      filteredAccounts.forEach(account => {
+        const roleText = account.is_admin ? 'Admin' : 'Manager';
+        const roleBadgeClass = account.is_admin ? 'admin' : 'manager';
+        
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${escapeHtml(account.username || 'N/A')}</td>
+          <td>${escapeHtml(account.email || 'N/A')}</td>
+          <td>${escapeHtml(account.display || 'N/A')}</td>
+          <td><span class="role-badge ${roleBadgeClass}">${roleText}</span></td>
+          <td>
+            <div class="action-buttons">
+              <button class="action-btn view-btn" onclick="viewAccountDetails('${account._id}', '${escapeHtml(account.username)}')">View</button>
+              <button class="action-btn remove-btn" onclick="removeAdminRole('${account._id}', '${escapeHtml(account.username)}')">Remove Role</button>
+            </div>
+          </td>
+        `;
+        accountsTbody.appendChild(row);
+      });
+
+      accountsTable.style.display = 'table';
+    })
+    .catch(error => {
+      console.error('Error loading accounts:', error);
+      loadingSpinner.style.display = 'none';
+      noAccounts.style.display = 'block';
+      noAccounts.innerHTML = '<p>Error loading accounts. Please try again.</p>';
+    });
+  }
+
+  function viewAccountDetails(accountId, username) {
+    alert('View account details for: ' + username);
+    // TODO: Implement view details modal
+  }
+
+  function removeAdminRole(accountId, username) {
+    if (confirm(`Remove admin/manager role from ${username}?`)) {
+      alert('Role removal functionality to be implemented');
+      // TODO: Implement role removal via API
+    }
+  }
+
+  function escapeHtml(text) {
+    if (!text) return '';
+    const map = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#039;'
+    };
+    return text.replace(/[&<>"']/g, m => map[m]);
+  }
+
+  // Toggle popup function
+  function togglePopup(element) {
+    if (element.style.display === 'none' || element.style.display === '') {
+      element.style.display = 'block';
+      document.body.classList.add('popup-active');
+    } else {
+      element.style.display = 'none';
+      document.body.classList.remove('popup-active');
+    }
+  }
+
+  // Validation function for admin account creation
+  function validateAdminAccountCreation() {
+    const form = document.getElementById('createUserAdminForm');
+    const username = form.querySelector('input[name="newUsername"]').value.trim();
+    const email = form.querySelector('input[name="email"]').value.trim();
+    const password = form.querySelector('input[name="newPassword"]').value;
+    const confirmPassword = form.querySelector('input[name="confirmPassword"]').value;
+    const accountType = form.querySelector('select[name="accountType"]').value;
+
+    // Validate form values
+    if (!username || !email || !password || !confirmPassword || !accountType) {
+      alert("All fields must be filled out");
+      return false;
+    }
+
+    // Username validation
+    const usernameRegex = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
+    if (!usernameRegex.test(username)) {
+      alert("Username must only contain letters, numbers, and underscores, and must start with a letter or underscore.");
+      return false;
+    }
+
+    if (password !== confirmPassword) {
+      alert("Passwords do not match");
+      return false;
+    }
+
+    // Password validation
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+    if (!passwordRegex.test(password)) {
+      alert("Password must contain at least 8 characters, 1 uppercase letter, 1 lowercase letter, 1 numeric, and 1 special character.");
+      return false;
+    }
+
+    return true;
+  }
+
+  // Create admin account function
+  async function validateAndCreateAdminAccount() {
+    if (!validateAdminAccountCreation()) {
+      return;
+    }
+
+    const form = document.getElementById('createUserAdminForm');
+    const username = form.querySelector('input[name="newUsername"]').value.trim();
+    const email = form.querySelector('input[name="email"]').value.trim();
+    const displayName = form.querySelector('input[name="displayName"]').value.trim();
+    const password = form.querySelector('input[name="newPassword"]').value;
+    const confirmPassword = form.querySelector('input[name="confirmPassword"]').value;
+    const accountType = form.querySelector('select[name="accountType"]').value;
+
+    const is_admin = accountType === 'admin';
+    const is_manager = accountType === 'manager';
+
+    const data = {
+      username: username,
+      email: email,
+      display: displayName,
+      password: password,
+      confirmPassword: confirmPassword,
+      is_manager: is_manager,
+      is_admin: is_admin
+    };
+
+    try {
+      const response = await fetch('/create-admin-account', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+      });
+
+      const result = await response.json();
+      
+      if (result.valid) {
+        alert(result.reason || 'Account created successfully!');
+        form.reset();
+        togglePopup(document.getElementById('adminCreateAccountPopup'));
+        // Reload the accounts list
+        loadAdminManagerAccounts();
+      } else {
+        alert(result.reason || 'Error creating account');
+      }
+    } catch (error) {
+      console.error('Error creating account:', error);
+      alert('Error creating account. Please try again.');
+    }
+  }
+</script>

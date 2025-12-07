@@ -369,6 +369,43 @@ function add(server,modules){
     }
   });
 
+  // create admin or manager account (admin only)
+  server.post('/create-admin-account', async function(req, resp) {
+    console.log('Creating admin/manager account...');
+
+    // Check if user is admin
+    if (!req.session || !req.session.user || !req.session.user.is_admin) {
+      console.log('Unauthorized access attempt to create admin account');
+      return resp.status(403).send({ valid: false, reason: 'Unauthorized: Admin access required' });
+    }
+
+    // trim whitespaces in every element in the data object
+    let data = req.body;
+    data = {
+        username: data.username.trim(),
+        email: data.email.trim(),
+        display: data.display.trim(),
+        password: data.password.trim(),
+        confirmPassword: data.confirmPassword.trim(),
+        is_manager: data.is_manager || false,
+        is_admin: data.is_admin || false
+    }
+
+    let reason = validateCreateUserDB(data);
+    console.log('create-admin-account Reason: ' + reason);
+    if (!reason) {
+      reason = await createUserDB(data); // wait for the function to finish before proceeding
+      console.log('create-admin-account Reason: ' + reason);
+      if (!reason) {
+        resp.send({valid: true, reason: "Account created successfully"});
+      } else {
+        resp.send({valid: false, reason: "Error: " + reason});
+      }
+    } else {
+      resp.send({valid: false, reason: "Error: " + reason});
+    }
+  });
+
   // returns a string to validate if there is an error in account creation
   function validateCreateUserDB(data) {
     let username = data.username;

@@ -84,6 +84,20 @@ function add(server, modules){
     });
   });
 
+  server.get('/admin-panel', function(req, resp){
+    // Check if user is logged in and is admin
+    if (req.session && req.session.user && req.session.user.is_admin == true) {
+      resp.render('admin_panel',{
+          layout: 'index',
+          title: 'TechLite - Admin Panel',
+          isAdmin: true,
+      });
+    } else {
+      // Redirect to home if not admin
+      resp.redirect('/');
+    }
+  });
+
   server.get('/services', function(req, resp){
       
       resp.render('services',{

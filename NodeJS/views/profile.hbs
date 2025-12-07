@@ -155,6 +155,11 @@
         </div>
         <div class="row align-self-center account-settings-section">
           <h3>Account Settings</h3>
+          {{#if isAdmin}}
+              <button onclick="window.location.href='/admin-panel'">
+                <i class="fa fa-gears"></i>Admin Panel
+              </button>
+          {{/if}}
           <button id="changePassword">
             <i class="fa fa-key"></i>Change Password
           </button>
