@@ -12,8 +12,8 @@
                       <a href="" class="close">&times;</a>
                       <h4>Log In to Your Account</h4>
                       <form name="login" action="login-account" onsubmit="event.preventDefault(); checkLogin().then(valid => { if (valid) this.submit(); })" method="post">
-                        <input type="text" name="username" class="username form-control" placeholder="Username" required/>
-                        <input type="password" name="password" class="password form-control" placeholder="Password" required/>
+                        <input type="text" name="username" class="username form-control" placeholder="Username" maxlength="255" required/>
+                        <input type="password" name="password" class="password form-control" placeholder="Password" maxlength="255" required/>
                         <div class="form-check">
                         <input type="checkbox" name="remember" id="rememberMe" class="form-check-input" />
                         <label for="rememberMe" class="form-check-label">Remember Me</label>
@@ -26,11 +26,11 @@
                       <a href="#" class="close">&times;</a>
                       <h4>Create an Account</h4>  {{!-- mco3 funcitonality --}}
                       <form name="createUser" action="create-account-success" onsubmit="if (validateCreateUser()){event.preventDefault(); checkCreateUser().then(valid => { if (valid) this.submit(); })} else return false" method="get">
-                        <input type="text" name="newUsername" class="form-control" placeholder="Username" required/>
-                        <input type="email" name="email" class="form-control" placeholder="Email" required/>
-                        <input type="text" name="displayName" class="form-control" placeholder="Display Name (Optional)"/>
-                        <input type="password" name="newPassword" class="form-control" placeholder="Password" required/>
-                        <input type="password" name="confirmPassword" class="form-control" placeholder="Confirm Password" required/>
+                        <input type="text" name="newUsername" class="form-control" placeholder="Username" maxlength="255" required/>
+                        <input type="email" name="email" class="form-control" placeholder="Email" maxlength="255" required/>
+                        <input type="text" name="displayName" class="form-control" placeholder="Display Name (Optional)" maxlength="255"/>
+                        <input type="password" name="newPassword" class="form-control" placeholder="Password" maxlength="255" required/>
+                        <input type="password" name="confirmPassword" class="form-control" placeholder="Confirm Password" maxlength="255" required/>
                         <p>Already have an account? <a href="#" id="loginLink">Log-in here</a></p>
                         <input class="btn create-account" type="submit" value="Create Account" />
                       </form>

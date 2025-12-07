@@ -11,7 +11,7 @@
   <a href="#" class="close">&times;</a>
   <h4 id="modifyAccountHeader">Modifying User</h4>
   <form id="modifyAccountForm" name="modifyAccount" action="modify-account-search" onsubmit="event.preventDefault();" method="post">
-    <input type="text" name="username" class="form-control" placeholder="Retype Username or Email" required/>
+    <input type="text" name="username" class="form-control" placeholder="Retype Username or Email" maxlength="255" required/>
     <button id="delete-account-btn" class="btn login delacc-btn">Delete</button>
     <button id="toggle-account-btn" class="btn login togacc-btn">Toggle Role</button>
     <button id="edit-reserve-btn" class="btn login editacc-btn">Manage Reservation</button>
@@ -35,10 +35,10 @@
         <div id="searchAccountForm" class="search-form" style="display:none;">
             <form>
                 <label for="AccountName">Name:</label>
-                <input type="text" id="AccountName" name="AccountName">
+                <input type="text" id="AccountName" name="AccountName" maxlength="255" pattern="[a-zA-Z_][a-zA-Z0-9_]{1,64}">
                 
                 <label for="AccountEmail">Email:</label>
-                <input type="text" id="AccountEmail" name="AccountEmail">
+                <input type="text" id="AccountEmail" name="AccountEmail" maxlength="255">
 
                 <div class="day-selection">
                 <label for="Case_sensitive">Case sensitive:</label>
@@ -145,7 +145,7 @@
     <div id="reservationForm" class="reservation-form search-page" style="display:none;">
         <form>
             <label for="name">Name:</label>
-            <input type="text" id="name" name="name" required>
+            <input type="text" id="name" name="name" maxlength="255" pattern="[a-zA-Z_][a-zA-Z0-9_]{1,64}" required>
             
             <label for="timeFrom">Time From:</label>
             <input type="time" id="timeFrom" name="timeFrom" required>

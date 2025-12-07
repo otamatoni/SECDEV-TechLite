@@ -74,10 +74,10 @@
             <form name="reservationForm" action="reserve-form" method="post" onsubmit="return submitReservation()">
             <div class="reservation-form-fields-container" style="display:block;">
                 <label for="name">Name:</label>
-                <input type="text" id="reservationName" name="name" placeholder="Username" readonly>
+                <input type="text" id="reservationName" name="name" placeholder="Username" maxlength="255" readonly>
                 
                 <label for="email">Email:</label>
-                <input type="email" id="reservationEmail" name="email" placeholder="Email" readonly>
+                <input type="email" id="reservationEmail" name="email" placeholder="Email" maxlength="255" readonly>
             </div>
             <div class="reservation-form-buttons-container">
                 <input type="submit" name="submitBtn" value="Reserve">

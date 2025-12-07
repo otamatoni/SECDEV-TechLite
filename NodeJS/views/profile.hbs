@@ -13,11 +13,11 @@
   <a href="#" class="close">&times;</a>
   <h4>Create a User Account</h4>
   <form name="createUserM" action="create-account-success-manager" onsubmit="if (validateCreateUserM()){event.preventDefault(); checkCreateFromManager().then(valid => { if (valid) this.submit(); })} else return false" method="get">
-    <input type="text" name="newUsername" class="form-control" placeholder="Username" required/>
-    <input type="email" name="email" class="form-control" placeholder="Email" required/>
-    <input type="text" name="displayName" class="form-control" placeholder="Display Name (Optional)"/>
-    <input type="password" name="newPassword" class="form-control" placeholder="Password" required/>
-    <input type="password" name="confirmPassword" class="form-control" placeholder="Confirm Password" required/>
+    <input type="text" name="newUsername" class="form-control" placeholder="Username" maxlength="255" required/>
+    <input type="email" name="email" class="form-control" placeholder="Email" maxlength="255" required/>
+    <input type="text" name="displayName" class="form-control" placeholder="Display Name (Optional)" maxlength="255"/>
+    <input type="password" name="newPassword" class="form-control" placeholder="Password" maxlength="255" required/>
+    <input type="password" name="confirmPassword" class="form-control" placeholder="Confirm Password" maxlength="255" required/>
     <select name="accountType" class="form-control">
       <option value="member">Member</option>
       <option value="manager">Manager</option>
@@ -30,8 +30,8 @@
   <a href="#" class="close">&times;</a>
   <h4>Account Deletion</h4>
   <form id="deleteAccountForm" name="deleteAccount" action="delete-account" onsubmit="event.preventDefault(); checkDelete().then(valid => { if (valid) this.submit(); })" method="post">
-    <input type="text" name="username" class="form-control" placeholder="Your username" required/>
-    <input type="password" name="password" class="form-control" placeholder="Password" required/>
+    <input type="text" name="username" class="form-control" placeholder="Your username" pattern="[a-zA-Z_][a-zA-Z0-9_]{1,64}" maxlength="255" required/>
+    <input type="password" name="password" class="form-control" placeholder="Password" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,64}" maxlength="255" required/>
     <input id="delete-account-btn" class="btn login" type="submit" value="Delete" />
   </form>
 </div>

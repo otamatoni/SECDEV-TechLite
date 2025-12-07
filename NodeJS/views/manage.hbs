@@ -11,25 +11,25 @@
     <form name="manageForm" action="main" method="get">
         <div class="form-group">
             <label for="userName">Reservation ID</label>
-            <input type="text" id="reservationId" name="reservationId" value="{{reservation_id}}" required readonly>
+            <input type="text" id="reservationId" name="reservationId" value="{{reservation_id}}" maxlength="255" required readonly>
         </div>
         {{#if isManager}}
         <div class="form-group">
             <label for="userName">Reserver</label>
-            <input type="text" id="reserver" name="reserver" value="{{reserver}}" required readonly>
+            <input type="text" id="reserver" name="reserver" value="{{reserver}}" maxlength="255" required readonly>
         </div>
         <div class="form-group">
             <label for="userName">Reserver Email</label>
-            <input type="text" id="reserverEmail" name="reserverEmail" value="{{reserver_email}}" required readonly>
+            <input type="text" id="reserverEmail" name="reserverEmail" value="{{reserver_email}}" maxlength="255" required readonly>
         </div>
         {{/if}}
         <div class="form-group">
             <label for="userName">Name of User</label>
-            <input type="text" id="userName" name="userName" value="{{username}}" required readonly>
+            <input type="text" id="userName" name="userName" value="{{username}}" maxlength="255" required readonly>
         </div>
         <div class="form-group">
             <label for="userEmail">Email</label>
-            <input type="text" id="userEmail" name="userEmail" value="{{email}}" required readonly>
+            <input type="text" id="userEmail" name="userEmail" value="{{email}}" maxlength="255" required readonly>
         </div>
         <!-- Tier -->
         <div class="form-group">

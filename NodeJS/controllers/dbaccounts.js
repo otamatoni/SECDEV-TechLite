@@ -419,9 +419,9 @@ function add(server,modules){
     }
 
     // Username validation
-    let usernameRegex = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
+    let usernameRegex = /^[a-zA-Z_][a-zA-Z0-9_]{1,64}$/;
     if (!usernameRegex.test(username)) {
-        return "Username must only contain letters, numbers, and underscores, and must start with a letter or underscore.";
+        return "Username must only contain letters, numbers, and underscores, and must start with a letter or underscore. Maximum length is 64 characters.";
     }
 
     if (password != confirmPassword) {
@@ -429,9 +429,9 @@ function add(server,modules){
     }
 
     // Password validation
-    let passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+    let passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,64}$/;
     if (!passwordRegex.test(password)) {
-      return "Password must contain at least 8 characters, 1 uppercase letter, 1 lowercase letter, 1 numeric, and 1 special character.";
+      return "Password must contain at least 8 characters, 1 uppercase letter, 1 lowercase letter, 1 numeric, and 1 special character. Maximum length is 64 characters.";
   
     }
 
