@@ -17,7 +17,11 @@ server.engine('hbs', handlebars.engine({
     extname: 'hbs',
 }));
 
-server.use(express.static('public'));
+// Static file serving with fallthrough enabled (default behavior - passes to next middleware if file not found)
+server.use(express.static('public', { 
+  fallthrough: true,
+  index: false // Don't serve index files
+}));
 
 //bcrypt is a library that will help us hash passwords
 const bcrypt = require('bcrypt');
@@ -82,6 +86,21 @@ for(let i=0; i<controllers.length; i++){
 
   ctrl.add(server, modules);
 }
+
+// 404 Error Handler - Must be after all routes and controllers
+// This catches all requests that don't match any route
+server.use(function(req, resp, next) {
+  // Only handle GET requests for 404 page (POST requests might be API calls)
+  if (req.method === 'GET') {
+    resp.status(404).render('404', {
+      layout: 'index',
+      title: 'TechLite - Page Not Found',
+    });
+  } else {
+    // For non-GET requests, send a JSON error
+    resp.status(404).json({ error: 'Not found' });
+  }
+});
 
 const port = process.env.PORT | 3000;
 server.listen(port, function(){
