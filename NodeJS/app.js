@@ -66,6 +66,9 @@ server.use(session({
 
 
 
+// Authorization middleware
+const auth = require('./middleware/auth');
+
 // stores modules and constants that will be used by the controllers
 // not sure if all will be used within controller
 const modules = {
@@ -74,7 +77,8 @@ const modules = {
   bcrypt: bcrypt,
   saltRounds: saltRounds,
   mongoose: mongoose,
-  upload: upload
+  upload: upload,
+  auth: auth  // Add auth middleware to modules
 };
 
 

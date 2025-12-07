@@ -4,6 +4,7 @@ function add(server, modules){
   const bcrypt = modules.bcrypt;
   const saltRounds = modules.saltRounds;
   const mongoose = modules.mongoose;
+  const auth = modules.auth;
 
   const tier1_schedModel = dbmodel.tier1_schedModel;
   const tier2_schedModel = dbmodel.tier2_schedModel;
@@ -46,18 +47,13 @@ function add(server, modules){
     });
   });
 
-  server.get('/profile', function(req, resp){
-    if (req.session && req.session.user) {
-      resp.render('profile',{
-          layout: 'index',
-          title: 'TechLite - Profile',
-          isManager: req.session.user.is_manager == true,
-          isAdmin: req.session.user.is_admin == true,
-      });
-    } else {
-        // Handle the case where there's no session
-        resp.redirect('/');
-    }
+  server.get('/profile', auth.requireAuth, function(req, resp){
+    resp.render('profile',{
+        layout: 'index',
+        title: 'TechLite - Profile',
+        isManager: req.session.user.is_manager == true,
+        isAdmin: req.session.user.is_admin == true,
+    });
   });
 
   server.get('/reserve', function(req, resp){
@@ -84,18 +80,12 @@ function add(server, modules){
     });
   });
 
-  server.get('/admin-panel', function(req, resp){
-    // Check if user is logged in and is admin
-    if (req.session && req.session.user && req.session.user.is_admin == true) {
-      resp.render('admin_panel',{
-          layout: 'index',
-          title: 'TechLite - Admin Panel',
-          isAdmin: true,
-      });
-    } else {
-      // Redirect to home if not admin
-      resp.redirect('/');
-    }
+  server.get('/admin-panel', auth.requireAdmin, function(req, resp){
+    resp.render('admin_panel',{
+        layout: 'index',
+        title: 'TechLite - Admin Panel',
+        isAdmin: true,
+    });
   });
 
   server.get('/services', function(req, resp){

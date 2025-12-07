@@ -3,6 +3,7 @@ const { json } = require("body-parser");
 function add(server, modules){
   // establish all module constants
   const dbmodel = modules.dbmodel;
+  const auth = modules.auth;
   const bcrypt = modules.bcrypt;
   const saltRounds = modules.saltRounds;
   const mongoose = modules.mongoose;
@@ -802,14 +803,8 @@ function add(server, modules){
   });
 
   // get all admin and manager accounts (admin only)
-  server.post('/get-admin-manager-accounts', function(req, resp) {
+  server.post('/get-admin-manager-accounts', auth.requireAdmin, function(req, resp) {
     console.log('Getting admin and manager accounts...');
-
-    // Check if user is admin
-    if (!req.session || !req.session.user || !req.session.user.is_admin) {
-      console.log('Unauthorized access attempt to admin accounts');
-      return resp.status(403).send({ error: 'Unauthorized: Admin access required' });
-    }
 
     const currentUsername = req.session.user.username;
 
@@ -1088,12 +1083,7 @@ function add(server, modules){
   }
 
   // Manage reservation post request based on reservation_id
-  server.post('/manage-reservation', async function(req, resp) {
-    // check if there is a session
-    if (!req.session.user) {
-      resp.redirect('/');
-      return;
-    }
+  server.post('/manage-reservation', auth.requireAuth, async function(req, resp) {
     let reservation_id = req.body.reservation_id;
     let respdata = await manageReservation(reservation_id,resp);
     renderManage(resp,respdata);
@@ -1458,12 +1448,7 @@ function add(server, modules){
   });
 
   // view server post request of inactive reservations given reservation_id
-  server.post('/view-reservation', async function(req, resp) {
-    // check if there is a session
-    if (!req.session.user) {
-      resp.redirect('/');
-      return;
-    }
+  server.post('/view-reservation', auth.requireAuth, async function(req, resp) {
     let respdata = await manageReservation(req.body.reservation_id,resp);
     respdata.layout = 'index';
     respdata.title = 'TechLite - View Reservation';

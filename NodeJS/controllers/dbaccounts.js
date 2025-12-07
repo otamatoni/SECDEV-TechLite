@@ -4,6 +4,7 @@ function add(server,modules){
   const bcrypt = modules.bcrypt;
   const saltRounds = modules.saltRounds;
   const mongoose = modules.mongoose;
+  const auth = modules.auth;
 
   const tier1_schedModel = dbmodel.tier1_schedModel;
   const tier2_schedModel = dbmodel.tier2_schedModel;
@@ -370,14 +371,8 @@ function add(server,modules){
   });
 
   // create admin or manager account (admin only)
-  server.post('/create-admin-account', async function(req, resp) {
+  server.post('/create-admin-account', auth.requireAdmin, async function(req, resp) {
     console.log('Creating admin/manager account...');
-
-    // Check if user is admin
-    if (!req.session || !req.session.user || !req.session.user.is_admin) {
-      console.log('Unauthorized access attempt to create admin account');
-      return resp.status(403).send({ valid: false, reason: 'Unauthorized: Admin access required' });
-    }
 
     // trim whitespaces in every element in the data object
     let data = req.body;
@@ -788,15 +783,9 @@ function add(server,modules){
   });
 
   // update user role (admin only)
-  server.post('/update-user-role', function(req, resp) {
+  server.post('/update-user-role', auth.requireAdmin, function(req, resp) {
     console.log('Updating user role...');
     console.log('Request body:', req.body);
-
-    // Check if user is admin
-    if (!req.session || !req.session.user || !req.session.user.is_admin) {
-      console.log('Unauthorized access attempt to update user role');
-      return resp.status(403).send({ success: false, message: 'Unauthorized: Admin access required' });
-    }
 
     const accountId = req.body.accountId;
     const username = req.body.username;
