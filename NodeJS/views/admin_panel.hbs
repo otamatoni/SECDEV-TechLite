@@ -58,6 +58,23 @@
   </form>
 </div>
 
+<div id="editRolePopup" class="create-account-popup" style="display: none;">
+  <a href="#" class="close">&times;</a>
+  <h4>Edit User Role</h4>
+  <div style="margin-bottom: 20px;">
+    <p style="color: #ffffff; margin-bottom: 10px;">User: <strong id="editRoleUsername"></strong></p>
+    <label for="editRoleSelect" style="color: #ffffff; display: block; margin-bottom: 10px;">Select Role:</label>
+    <select id="editRoleSelect" class="form-control" style="margin-bottom: 20px;">
+      <option value="manager">Manager</option>
+      <option value="admin">Admin</option>
+    </select>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn create-account" onclick="event.preventDefault(); saveRoleChange()" style="flex: 1;">Save Changes</button>
+      <button class="btn login" onclick="event.preventDefault(); togglePopup(document.getElementById('editRolePopup'))" style="flex: 1; background-color: #6c757d;">Cancel</button>
+    </div>
+  </div>
+</div>
+
 <style>
   .admin-panel-container {
     max-width: 1000px;
@@ -176,22 +193,13 @@
     transition: all 0.3s ease;
   }
 
-  .view-btn {
-    background: #28a745;
+  .edit-btn {
+    background: #007bff;
     color: white;
   }
 
-  .view-btn:hover {
-    background: #218838;
-  }
-
-  .remove-btn {
-    background: #dc3545;
-    color: white;
-  }
-
-  .remove-btn:hover {
-    background: #c82333;
+  .edit-btn:hover {
+    background: #0056b3;
   }
 
   .loading-spinner {
@@ -228,6 +236,23 @@
   .create-account-btn i {
     font-size: 14px;
   }
+
+  /* Ensure popup and close button are clickable */
+  #adminCreateAccountPopup {
+    pointer-events: auto !important;
+  }
+
+  #adminCreateAccountPopup .close {
+    cursor: pointer !important;
+    z-index: 1001 !important;
+    pointer-events: auto !important;
+    text-decoration: none !important;
+    display: block !important;
+  }
+
+  #adminCreateAccountPopup .close:hover {
+    opacity: 0.8;
+  }
 </style>
 
 <script>
@@ -237,20 +262,55 @@
     // Setup popup event listeners
     const createAccountBtn = document.getElementById('adminCreateAccountBtn');
     const createAccountPopup = document.getElementById('adminCreateAccountPopup');
-    const closeBtns = createAccountPopup.querySelectorAll('.close');
 
-    if (createAccountBtn) {
+    if (createAccountBtn && createAccountPopup) {
       createAccountBtn.addEventListener('click', function() {
         togglePopup(createAccountPopup);
       });
-    }
 
-    closeBtns.forEach(btn => {
-      btn.addEventListener('click', function(e) {
-        e.preventDefault();
-        togglePopup(createAccountPopup);
-      });
-    });
+      // Setup close button with direct handler
+      const closeBtn = createAccountPopup.querySelector('a.close');
+      if (closeBtn) {
+        // Use capture phase to ensure we catch it first
+        closeBtn.addEventListener('click', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+          
+          console.log('Close button clicked'); // Debug log
+          
+          // Force close the popup
+          createAccountPopup.style.display = 'none';
+          if (document.body) {
+            document.body.classList.remove('body-no-scroll');
+            document.body.classList.remove('popup-active');
+          }
+          
+          // Reset form
+          const form = document.getElementById('createUserAdminForm');
+          if (form) {
+            form.reset();
+          }
+          
+          return false;
+        }, true); // Use capture phase
+      }
+
+      // Setup edit role popup close button
+      const editRolePopup = document.getElementById('editRolePopup');
+      if (editRolePopup) {
+        const editRoleCloseBtn = editRolePopup.querySelector('a.close');
+        if (editRoleCloseBtn) {
+          editRoleCloseBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.stopImmediatePropagation();
+            togglePopup(editRolePopup);
+            return false;
+          }, true);
+        }
+      }
+    }
 
     // Get current user's username first
     fetch('/obtain-credentials', {
@@ -321,8 +381,7 @@
           <td><span class="role-badge ${roleBadgeClass}">${roleText}</span></td>
           <td>
             <div class="action-buttons">
-              <button class="action-btn view-btn" onclick="viewAccountDetails('${account._id}', '${escapeHtml(account.username)}')">View</button>
-              <button class="action-btn remove-btn" onclick="removeAdminRole('${account._id}', '${escapeHtml(account.username)}')">Remove Role</button>
+              <button class="action-btn edit-btn" onclick="openEditRolePopup('${account._id}', '${escapeHtml(account.username)}', ${account.is_admin ? 'true' : 'false'}, ${account.is_manager ? 'true' : 'false'})">Edit Role</button>
             </div>
           </td>
         `;
@@ -339,15 +398,82 @@
     });
   }
 
-  function viewAccountDetails(accountId, username) {
-    alert('View account details for: ' + username);
-    // TODO: Implement view details modal
+  function openEditRolePopup(accountId, username, isAdmin, isManager) {
+    // Store current account info
+    window.currentEditAccount = {
+      id: accountId,
+      username: username,
+      isAdmin: isAdmin,
+      isManager: isManager
+    };
+
+    // Set the popup content
+    document.getElementById('editRoleUsername').textContent = username;
+    const roleSelect = document.getElementById('editRoleSelect');
+    
+    // Set current role
+    if (isAdmin) {
+      roleSelect.value = 'admin';
+    } else if (isManager) {
+      roleSelect.value = 'manager';
+    } else {
+      // If user is neither admin nor manager, default to manager
+      roleSelect.value = 'manager';
+    }
+
+    // Show the popup
+    togglePopup(document.getElementById('editRolePopup'));
   }
 
-  function removeAdminRole(accountId, username) {
-    if (confirm(`Remove admin/manager role from ${username}?`)) {
-      alert('Role removal functionality to be implemented');
-      // TODO: Implement role removal via API
+  async function saveRoleChange() {
+    if (!window.currentEditAccount) {
+      return;
+    }
+
+    const roleSelect = document.getElementById('editRoleSelect');
+    const selectedRole = roleSelect.value;
+    const accountId = window.currentEditAccount.id;
+    const username = window.currentEditAccount.username;
+
+    const is_admin = selectedRole === 'admin';
+    const is_manager = selectedRole === 'manager';
+
+    try {
+      const response = await fetch('/update-user-role', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          accountId: accountId,
+          username: username,
+          is_admin: is_admin,
+          is_manager: is_manager
+        })
+      });
+
+      // Check if response is ok
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Response error:', response.status, errorText);
+        alert(`Error: ${response.status} - Failed to update role`);
+        return;
+      }
+
+      const result = await response.json();
+      console.log('Update role response:', result);
+      
+      if (result.success) {
+        alert(`Role updated successfully for ${username}`);
+        togglePopup(document.getElementById('editRolePopup'));
+        // Reload the accounts list
+        loadAdminManagerAccounts();
+      } else {
+        alert(result.message || 'Error updating role');
+      }
+    } catch (error) {
+      console.error('Error updating role:', error);
+      alert(`Error updating role. Please try again.`);
     }
   }
 
@@ -363,14 +489,20 @@
     return text.replace(/[&<>"']/g, m => map[m]);
   }
 
-  // Toggle popup function
-  function togglePopup(element) {
-    if (element.style.display === 'none' || element.style.display === '') {
-      element.style.display = 'block';
-      document.body.classList.add('popup-active');
+  // Toggle popup function - matches techlite.js implementation
+  function togglePopup(popup) {
+    if (!popup) return;
+    
+    const body = document.body;
+    if (popup.style.display === "block") {
+      popup.style.display = "none";
+      body.classList.remove("body-no-scroll");
+      body.classList.remove("popup-active");
     } else {
-      element.style.display = 'none';
-      document.body.classList.remove('popup-active');
+      popup.style.display = "block";
+      body.classList.add("body-no-scroll");
+      body.classList.add("popup-active");
+      popup.style.pointerEvents = "all";
     }
   }
 

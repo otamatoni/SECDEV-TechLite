@@ -781,6 +781,68 @@ function add(server,modules){
 
   });
 
+  // update user role (admin only)
+  server.post('/update-user-role', function(req, resp) {
+    console.log('Updating user role...');
+    console.log('Request body:', req.body);
+
+    // Check if user is admin
+    if (!req.session || !req.session.user || !req.session.user.is_admin) {
+      console.log('Unauthorized access attempt to update user role');
+      return resp.status(403).send({ success: false, message: 'Unauthorized: Admin access required' });
+    }
+
+    const accountId = req.body.accountId;
+    const username = req.body.username;
+    const is_admin = req.body.is_admin === true || req.body.is_admin === 'true';
+    const is_manager = req.body.is_manager === true || req.body.is_manager === 'true';
+
+    console.log(`Updating role for ${username}: is_admin=${is_admin}, is_manager=${is_manager}`);
+
+    // Prevent admin from editing their own role
+    if (req.session.user.username === username) {
+      return resp.status(403).send({ success: false, message: 'Cannot edit your own role' });
+    }
+
+    // Validate input
+    if (!username) {
+      return resp.status(400).send({ success: false, message: 'Username is required' });
+    }
+
+    // Use username as search query (more reliable than ObjectId)
+    let searchQuery = { username: username };
+
+    userModel.findOne(searchQuery).lean().then(function(user) {
+      if (user == null) {
+        console.log(`User not found: ${username}`);
+        return resp.status(404).send({ success: false, message: 'User not found' });
+      }
+
+      console.log(`Found user: ${user.username}, current roles - is_admin: ${user.is_admin}, is_manager: ${user.is_manager}`);
+
+      // Update the user's role
+      const updateData = {
+        is_admin: is_admin,
+        is_manager: is_manager
+      };
+
+      userModel.updateOne(searchQuery, updateData).then(function(updateResult) {
+        console.log(`Role updated for ${username}: Admin=${is_admin}, Manager=${is_manager}`);
+        console.log('Update result:', updateResult);
+        resp.send({ success: true, message: 'Role updated successfully' });
+      }).catch(function(error) {
+        console.error('Error updating role:', error);
+        errorFn(error);
+        resp.status(500).send({ success: false, message: 'Error updating role: ' + error.message });
+      });
+    }).catch(function(error) {
+      console.error('Error finding user:', error);
+      errorFn(error);
+      resp.status(500).send({ success: false, message: 'Error finding user: ' + error.message });
+    });
+
+  });
+
 }
 
 module.exports.add = add;
