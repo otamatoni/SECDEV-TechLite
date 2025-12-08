@@ -1431,7 +1431,7 @@ async function checkCredentials(form, prompt) {
         console.error('Error:', error);
     }
 
-    window.alert(valid ? prompt + " successful" : prompt + ' failed');
+    window.alert(valid ? prompt + " successful" : prompt + ' failed (Invalid Username or Password)');
 
     return valid;
 }

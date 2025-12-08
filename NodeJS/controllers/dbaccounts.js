@@ -1,4 +1,4 @@
-function add(server,modules){
+function add(server, modules) {
   // establish all module constants
   const dbmodel = modules.dbmodel;
   const bcrypt = modules.bcrypt;
@@ -17,16 +17,19 @@ function add(server,modules){
   const errorFn = dbmodel.errorFn;
   const successFn = dbmodel.successFn;
 
+  // Import logging functions
+  const { logAuthenticationEvent, logValidationError } = require('../utils/logger');
+
   // login post request for user log-in, returns user object
-  server.post('/login-account', async function(req, resp){  //async function for asynchronous operations
+  server.post('/login-account', async function (req, resp) {  //async function for asynchronous operations
     //Creating a new instance can be made this way.
     const searchQuery = { //searchQuery for username based log-in
       username: req.body.username,
       password: req.body.password
     };
-  
+
     let user = null;  // user object for user information is default to null
-  
+
 
     user = await checkLoginDB(searchQuery); // wait for the function to finish before proceeding
 
@@ -36,7 +39,7 @@ function add(server,modules){
     }
 
     user = {
-      _id : user._id,
+      _id: user._id,
       username: user.username,
       email: user.email,
       display: user.display,
@@ -48,24 +51,43 @@ function add(server,modules){
     }
 
     // below is a placeholder
-    if (valid){
+    if (valid) {
       // check if Remember Me is checked
       console.log('Remember Me: ' + req.body.remember);
       if (req.body.remember) {
         req.session.cookie.expires = 1000 * 60 * 60 * 24 * 14; // 2 weeks
       }
       req.session.user = user; // session checkpoint, session start
-      
+      // Log successful login
+      await logAuthenticationEvent(
+        'login_success',
+        user.username,
+        req,
+        {
+          userId: user._id,
+          email: user.email
+        }
+      );
+
       resp.redirect('/?login=success'); //redirect to home page with success message
+
     } else {
+      console.log('Login failed for user:', req.body.username);
+      await logAuthenticationEvent(
+        'login_failure',
+        req.body.username,
+        req,
+        {
+          failureReason: 'invalid_credentials'
+        }
+      );
       resp.redirect('/?login=failed'); //redirect to home page with failure message
     }
-
   });
 
 
   // check-login post request for user log-in validation, returns validation boolean
-  server.post('/check-login', async function(req, resp){  //async function for asynchronous operations
+  server.post('/check-login', async function (req, resp) {  //async function for asynchronous operations
     //Creating a new instance can be made this way.
     const searchQuery = { //searchQuery for username based log-in
       username: req.body.username,
@@ -76,18 +98,18 @@ function add(server,modules){
 
     let user = await checkLoginDB(searchQuery); // wait for the function to finish before proceeding
 
-    if (user != null){
+    if (user != null) {
       console.log('Obtained Username: ' + user.username);
     } else {
       console.log('No User Found');
     }
 
-    
+
     if (user) {
       valid = true;
     }
 
-    resp.send({valid: valid});
+    resp.send({ valid: valid });
   });
 
   async function refreshCredentials(username, email) {
@@ -98,7 +120,7 @@ function add(server,modules){
 
     let user = await userModel.findOne(searchQuery).lean(); // wait for the function to finish before proceeding
 
-    if (user != null){
+    if (user != null) {
       console.log('Obtained Username: ' + user.username);
     } else {
       console.log('No User Found');
@@ -107,14 +129,14 @@ function add(server,modules){
     return user;
   }
 
-  server.post('/obtain-credentials', async function(req, resp){  //async function for asynchronous operations
+  server.post('/obtain-credentials', async function (req, resp) {  //async function for asynchronous operations
     let user = req.session.user;
 
     if (user) {
       user = await refreshCredentials(user.username, user.email);
       // if user is not found, destroy the session
       if (!user) {
-        req.session.destroy(function(err) {
+        req.session.destroy(function (err) {
           console.log('Session Destroyed');
         });
       }
@@ -136,40 +158,56 @@ function add(server,modules){
       }
     }
 
-    if (user){
+    if (user) {
       console.log('Obtained Username: ' + user.username);
     } else {
       console.log('No User Found');
     }
 
-    resp.send({user: user});
+    resp.send({ user: user });
   });
 
-  server.post('/log-out', function(req, resp){
+  server.post('/log-out', async function (req, resp) {  // ← Change to async
     console.log('Logging out...');
+    const username = req.session?.user?.username || 'unknown';
+    const userId = req.session?.user?._id || null;
+    const email = req.session?.user?.email || null;
+
     console.log('Session: ' + req.session.user);
-    req.session.destroy(function(err) {
+
+    // Log logout event before destroying session  
+    await logAuthenticationEvent(
+      'logout',
+      username,
+      req,
+      {
+        userId: userId,
+        email: email
+      }
+    );
+
+    req.session.destroy(function (err) {
       console.log('Session Destroyed');
     });
   });
 
-  async function checkLoginDB(searchQuery){ //async function for asynchronous operations
+  async function checkLoginDB(searchQuery) { //async function for asynchronous operations
 
     console.log('Checking login credentials...');
 
     // Check if searchQuery is an object
     if (typeof searchQuery !== 'object' || searchQuery === null) {
-        throw new Error('searchQuery must be an object');
+      throw new Error('searchQuery must be an object');
     }
 
     // Check if searchQuery has a 'username' property
     if (!searchQuery.hasOwnProperty('username')) {
-        throw new Error('searchQuery must have a username property');
+      throw new Error('searchQuery must have a username property');
     }
 
     // Check if searchQuery has a 'password' property
     if (!searchQuery.hasOwnProperty('password')) {
-        throw new Error('searchQuery must have a password property');
+      throw new Error('searchQuery must have a password property');
     }
 
     let user;
@@ -179,109 +217,109 @@ function add(server,modules){
     console.log('Wtihtin username User Credentials: ' + JSON.stringify(username));
     console.log('Wtihtin email User Credentials: ' + JSON.stringify(email));
 
-    if (username != null){  // check if username based log-in is successful
+    if (username != null) {  // check if username based log-in is successful
       user = username;
-    } else if (email != null){ // check if email based log-in is successful
+    } else if (email != null) { // check if email based log-in is successful
       user = email;
     } else {
       user = null;
     }
-    
+
     // return {user_username: await checkLoginUsername(searchQuery), user_email: await checkLoginEmail(searchQuery)};
     return user;
   }
 
-    async function checkLoginUsername(searchQuery) {
-        let user = null;
+  async function checkLoginUsername(searchQuery) {
+    let user = null;
 
-        console.log('Checking Credentials: Username');
+    console.log('Checking Credentials: Username');
 
-        // Search for user with the provided username
-        await userModel.findOne({ username: searchQuery.username }).lean().then(async function(user_data){
-            if (user_data != null){
-                // Compare the provided password with the hashed password in the database
-                const match = await bcrypt.compare(searchQuery.password, user_data.password);
-                if (match) {
-                    // If the passwords match, assign the user data to `user`
-                    user = user_data;
-                }
-            }
-        }).catch(errorFn);
-
-        return user;
-    }
-    
-    async function checkLoginEmail(searchQuery) {
-        let user = null;
-
-        console.log('Checking Credentials: Email');
-        // Search for user with the provided email
-        await userModel.findOne({ email: searchQuery.username }).lean().then(async function(user_data){
-            if (user_data != null){
-                // Compare the provided password with the hashed password in the database
-                const match = await bcrypt.compare(searchQuery.password, user_data.password);
-                if (match) {
-                    // If the passwords match, assign the user data to `user`
-                    user = user_data;
-                }
-            }
-        }).catch(errorFn);
-
-        return user;
-    }
-
-
-    async function createUserDB(data) {
-        let username = data.username;
-        let email = data.email;
-        let password = data.password;
-        let display = data.display;
-        let is_manager = data.is_manager;
-        let is_admin = data.is_admin || false;
-        let reason = "Account creation error";
-        
-        // check if username already exists
-        let user_data = await userModel.findOne({username:username}).lean();
-        if (user_data != null){
-            console.log('Create Account------Username already exists');
-            return "Username already exists";
+    // Search for user with the provided username
+    await userModel.findOne({ username: searchQuery.username }).lean().then(async function (user_data) {
+      if (user_data != null) {
+        // Compare the provided password with the hashed password in the database
+        const match = await bcrypt.compare(searchQuery.password, user_data.password);
+        if (match) {
+          // If the passwords match, assign the user data to `user`
+          user = user_data;
         }
-    
-        // check if email already exists
-        user_data = await userModel.findOne({email:email}).lean();
-        if (user_data != null){
-            return "Email already exists";
+      }
+    }).catch(errorFn);
+
+    return user;
+  }
+
+  async function checkLoginEmail(searchQuery) {
+    let user = null;
+
+    console.log('Checking Credentials: Email');
+    // Search for user with the provided email
+    await userModel.findOne({ email: searchQuery.username }).lean().then(async function (user_data) {
+      if (user_data != null) {
+        // Compare the provided password with the hashed password in the database
+        const match = await bcrypt.compare(searchQuery.password, user_data.password);
+        if (match) {
+          // If the passwords match, assign the user data to `user`
+          user = user_data;
         }
-    
-        // hash the password
-        let encrypted_pass = await new Promise((resolve, reject) => {
-            bcrypt.hash(password, saltRounds, function(err, hash) {
-                if (err) reject(err);
-                else resolve(hash);
-            });
-        });
-    
-        // create new user
-        let newUser = new userModel({
-            username: username,
-            email: email,
-            display: display,
-            password: encrypted_pass,
-            is_manager: is_manager,
-            is_admin: is_admin
-        });
-    
-        try {
-            await newUser.save();
-            reason = null;
-        } catch (error) {
-            errorFn(error);
-        }
-    
-        return reason;
+      }
+    }).catch(errorFn);
+
+    return user;
+  }
+
+
+  async function createUserDB(data) {
+    let username = data.username;
+    let email = data.email;
+    let password = data.password;
+    let display = data.display;
+    let is_manager = data.is_manager;
+    let is_admin = data.is_admin || false;
+    let reason = "Account creation error";
+
+    // check if username already exists
+    let user_data = await userModel.findOne({ username: username }).lean();
+    if (user_data != null) {
+      console.log('Create Account------Username already exists');
+      return "Username already exists";
     }
 
-    //test (not used)
+    // check if email already exists
+    user_data = await userModel.findOne({ email: email }).lean();
+    if (user_data != null) {
+      return "Email already exists";
+    }
+
+    // hash the password
+    let encrypted_pass = await new Promise((resolve, reject) => {
+      bcrypt.hash(password, saltRounds, function (err, hash) {
+        if (err) reject(err);
+        else resolve(hash);
+      });
+    });
+
+    // create new user
+    let newUser = new userModel({
+      username: username,
+      email: email,
+      display: display,
+      password: encrypted_pass,
+      is_manager: is_manager,
+      is_admin: is_admin
+    });
+
+    try {
+      await newUser.save();
+      reason = null;
+    } catch (error) {
+      errorFn(error);
+    }
+
+    return reason;
+  }
+
+  //test (not used)
   async function createdUserDB(data) {
     let username = data.username;
     let email = data.email;
@@ -289,41 +327,41 @@ function add(server,modules){
     let password = data.password;
     let is_manager = data.is_manager;
     let reason = "Account creation error";
-    
+
     // check if username already exists
-    await userModel.findOne({username:username}).lean().then(async function(user_data){
-      if (user_data != null){
+    await userModel.findOne({ username: username }).lean().then(async function (user_data) {
+      if (user_data != null) {
         console.log('Create Account------Username already exists');
         reason = "Username already exists";
       } else {
         // check if email already exists
 
-        await userModel.findOne({email:email}).lean().then(async function(user_data){
-          if (user_data != null){
+        await userModel.findOne({ email: email }).lean().then(async function (user_data) {
+          if (user_data != null) {
             reason = "Email already exists";
           } else {
-            
+
 
             let encrypted_pass = "";
 
-            await bcrypt.hash(password, saltRounds, async function(err, hash) {
-                encrypted_pass = hash;
-                console.log("Password: "+ password);
-                console.log("Encrypted pass: "+encrypted_pass);
-            
-                // create new user
-                let newUser = new userModel({
-                    username: username,
-                    email: email,
-                    display: display,
-                    password: encrypted_pass,
-                    is_manager: is_manager
-                });
+            await bcrypt.hash(password, saltRounds, async function (err, hash) {
+              encrypted_pass = hash;
+              console.log("Password: " + password);
+              console.log("Encrypted pass: " + encrypted_pass);
 
-                console.log('New User: ' + newUser);
+              // create new user
+              let newUser = new userModel({
+                username: username,
+                email: email,
+                display: display,
+                password: encrypted_pass,
+                is_manager: is_manager
+              });
 
-                await newUser.save().catch(errorFn);
-                reason = null;
+              console.log('New User: ' + newUser);
+
+              await newUser.save().catch(errorFn);
+              reason = null;
             });
           }
         }).catch(errorFn);
@@ -342,16 +380,16 @@ function add(server,modules){
     is_manager: is_manager
 }; */
   // check creation of new account
-  server.post('/create-account', async function(req, resp){  //async function for asynchronous operations
+  server.post('/create-account', async function (req, resp) {  //async function for asynchronous operations
     // trim whitespaces in every element in the data object
     let data = req.body;
     data = {
-        username: data.username.trim(),
-        email: data.email.trim(),
-        display: data.display.trim(),
-        password: data.password.trim(),
-        confirmPassword: data.confirmPassword.trim(),
-        is_manager: data.is_manager
+      username: data.username.trim(),
+      email: data.email.trim(),
+      display: data.display.trim(),
+      password: data.password.trim(),
+      confirmPassword: data.confirmPassword.trim(),
+      is_manager: data.is_manager
     }
 
     let reason = validateCreateUserDB(data);
@@ -360,30 +398,30 @@ function add(server,modules){
       reason = await createUserDB(data); // wait for the function to finish before proceeding
       console.log('create-account Reason: ' + reason);
       if (!reason) {
-        resp.send({valid: true, reason: "Account creation successful"});
+        resp.send({ valid: true, reason: "Account creation successful" });
       } else {
-        resp.send({valid: false, reason: "Error: " + reason});
+        resp.send({ valid: false, reason: "Error: " + reason });
       }
     } else {
 
-      resp.send({valid: false, reason: "Error: " + reason});
+      resp.send({ valid: false, reason: "Error: " + reason });
     }
   });
 
   // create admin or manager account (admin only)
-  server.post('/create-admin-account', auth.requireAdmin, async function(req, resp) {
+  server.post('/create-admin-account', auth.requireAdmin, async function (req, resp) {
     console.log('Creating admin/manager account...');
 
     // trim whitespaces in every element in the data object
     let data = req.body;
     data = {
-        username: data.username.trim(),
-        email: data.email.trim(),
-        display: data.display.trim(),
-        password: data.password.trim(),
-        confirmPassword: data.confirmPassword.trim(),
-        is_manager: data.is_manager || false,
-        is_admin: data.is_admin || false
+      username: data.username.trim(),
+      email: data.email.trim(),
+      display: data.display.trim(),
+      password: data.password.trim(),
+      confirmPassword: data.confirmPassword.trim(),
+      is_manager: data.is_manager || false,
+      is_admin: data.is_admin || false
     }
 
     let reason = validateCreateUserDB(data);
@@ -392,12 +430,12 @@ function add(server,modules){
       reason = await createUserDB(data); // wait for the function to finish before proceeding
       console.log('create-admin-account Reason: ' + reason);
       if (!reason) {
-        resp.send({valid: true, reason: "Account created successfully"});
+        resp.send({ valid: true, reason: "Account created successfully" });
       } else {
-        resp.send({valid: false, reason: "Error: " + reason});
+        resp.send({ valid: false, reason: "Error: " + reason });
       }
     } else {
-      resp.send({valid: false, reason: "Error: " + reason});
+      resp.send({ valid: false, reason: "Error: " + reason });
     }
   });
 
@@ -410,19 +448,19 @@ function add(server,modules){
 
     // Validate form values
     if (username == "" || email == "" || password == "" || confirmPassword == "") {
-        return "All fields must be filled out";
+      return "All fields must be filled out";
     }
 
     // Username validation
     let usernameRegex = /^[a-zA-Z_][a-zA-Z0-9_]{1,64}$/;
     if (!usernameRegex.test(username)) {
-        return "Username must only contain letters, numbers, and underscores, and must start with a letter or underscore. Maximum length is 64 characters.";
+      return "Username must only contain letters, numbers, and underscores, and must start with a letter or underscore. Maximum length is 64 characters.";
     }
 
     // Email validation
     let emailRegex = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
     if (!emailRegex.test(email)) {
-        return "Invalid email format";
+      return "Invalid email format";
     }
 
     if (password != confirmPassword) {
@@ -433,7 +471,7 @@ function add(server,modules){
     let passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,64}$/;
     if (!passwordRegex.test(password)) {
       return "Password must contain at least 8 characters, 1 uppercase letter, 1 lowercase letter, 1 numeric, and 1 special character. Maximum length is 64 characters.";
-  
+
     }
 
     // If all validation passes, return null to allow the form to continue submitting
@@ -441,7 +479,7 @@ function add(server,modules){
   }
 
   //delete-account from profile
-  server.post('/delete-account', async function(req, resp){
+  server.post('/delete-account', async function (req, resp) {
     let valid = false;
     if (req.session.user.username == req.body.username) {
       //Creating a new instance can be made this way.
@@ -449,23 +487,23 @@ function add(server,modules){
         username: req.body.username,
         password: req.body.password
       };
-    
+
       let user = null;  // user object for user information is default to null
-    
+
 
       user = await checkLoginDB(searchQuery); // wait for the function to finish before proceeding
 
-      
+
       if (user) {
         valid = true;
       }
 
 
-      if (valid){  // if not null, delete the account
-        req.session.destroy(function(err) {
+      if (valid) {  // if not null, delete the account
+        req.session.destroy(function (err) {
           deleteAccountDB(user);
           deleteActiveReservations(user);
-          resp.render('account_delete',{
+          resp.render('account_delete', {
             layout: 'index',
             title: 'TechLite - Delete Account',
             prompt: 'Successful',
@@ -473,17 +511,17 @@ function add(server,modules){
           });
         });
       }
-    } 
-    
-    if (!valid){
-      resp.render('account_delete',{
+    }
+
+    if (!valid) {
+      resp.render('account_delete', {
         layout: 'index',
         title: 'TechLite - Delete Account',
         prompt: 'Failed',
         message: 'Invalid credentials'
       });
     }
-    
+
   });
 
   async function findusername(user_username) { //async function for asynchronous operations
@@ -492,9 +530,9 @@ function add(server,modules){
         { email: user_username },
         { username: user_username }
       ]
-    }).lean().then(function(user_data){
+    }).lean().then(function (user_data) {
 
-      if (user_data != null){
+      if (user_data != null) {
         console.log('Obtained Username: ' + user_data.username);
       } else {
         console.log('No User Found');
@@ -503,61 +541,65 @@ function add(server,modules){
     });
   }
 
-  server.post('/delete-account-search', async function(req, resp){
-  
-    let searchQuery = { $or: [
-      { username: req.body.username },
-      { email: req.body.username }
-    ]};
+  server.post('/delete-account-search', async function (req, resp) {
 
-    userModel.findOne(searchQuery).lean().then(function(user) {
+    let searchQuery = {
+      $or: [
+        { username: req.body.username },
+        { email: req.body.username }
+      ]
+    };
+
+    userModel.findOne(searchQuery).lean().then(function (user) {
       if (user == null) {
         resp.redirect('/search');
         return;
       }
-      
-        //if account in session is the same as the account to be deleted, destroy the session
-        if (req.session.user.username == user.username) {
-          req.session.destroy(function(err) {
-            deleteAccountDB(user);
-            deleteActiveReservations(user);
-            resp.render('account_delete',{
-              layout: 'index',
-              title: 'TechLite - Delete Account',
-              prompt: 'Successful',
-              message: 'Your account with TechLite has been successfully deleted. Thanks for having us!'
-            });
-          });
-        }
 
-        //if account in session is not the same as the account to be deleted, delete the account without destroying the session
-        else {
+      //if account in session is the same as the account to be deleted, destroy the session
+      if (req.session.user.username == user.username) {
+        req.session.destroy(function (err) {
           deleteAccountDB(user);
           deleteActiveReservations(user);
-          resp.redirect('/search');
-        }
- 
+          resp.render('account_delete', {
+            layout: 'index',
+            title: 'TechLite - Delete Account',
+            prompt: 'Successful',
+            message: 'Your account with TechLite has been successfully deleted. Thanks for having us!'
+          });
+        });
+      }
+
+      //if account in session is not the same as the account to be deleted, delete the account without destroying the session
+      else {
+        deleteAccountDB(user);
+        deleteActiveReservations(user);
+        resp.redirect('/search');
+      }
+
     }).catch(errorFn);
-   
+
   });
 
   function deleteAccountDB(user) {
     // delete user account from database
     // by making all fields null aside from _id and is_manager
     const user_id = user._id;
-      userModel.findOneAndUpdate(
-        { _id: user_id }, 
-        { $set: 
-          { username: null, 
-            email: null, 
-            display: null, 
-            password: null, 
-            img_url: null, 
-            banner_url: null, 
-            bio_msg: null 
-          } 
+    userModel.findOneAndUpdate(
+      { _id: user_id },
+      {
+        $set:
+        {
+          username: null,
+          email: null,
+          display: null,
+          password: null,
+          img_url: null,
+          banner_url: null,
+          bio_msg: null
         }
-      ).catch(errorFn);
+      }
+    ).catch(errorFn);
   }
 
   function deleteActiveReservations(user) {
@@ -607,13 +649,13 @@ function add(server,modules){
     let dateMinute = 25;
 
     function getCurrentDateTime() {
-        let currentDate;
-        if (setDate) {
-            currentDate = new Date(dateYear, dateMonth - 1, dateDay, dateHour, dateMinute);
-        } else {
-            currentDate = new Date();
-        }
-        return currentDate;
+      let currentDate;
+      if (setDate) {
+        currentDate = new Date(dateYear, dateMonth - 1, dateDay, dateHour, dateMinute);
+      } else {
+        currentDate = new Date();
+      }
+      return currentDate;
     }
     const name = user.username;
     const email = user.email;
@@ -621,10 +663,10 @@ function add(server,modules){
     for (let i = 1; i <= 3; i++) {
       // Get tier model for the respective tier collection
       let tierModel;
-      switch(i) {
-          case 1: tierModel = tier1_schedModel; break;
-          case 2: tierModel = tier2_schedModel; break;
-          case 3: tierModel = tier3_schedModel; break;
+      switch (i) {
+        case 1: tierModel = tier1_schedModel; break;
+        case 2: tierModel = tier2_schedModel; break;
+        case 3: tierModel = tier3_schedModel; break;
       }
 
       // step 1: get all reservations slots made by the user
@@ -633,7 +675,7 @@ function add(server,modules){
         email: email,
         taken: true,
         cancelled_by: null
-      }).lean().then(async function(reservations) {
+      }).lean().then(async function (reservations) {
         // step 2: filter the reservations to only include those that are in the future
         let now = getCurrentDateTime();
         let futureReservations = reservations.filter(reservation => {
@@ -665,7 +707,7 @@ function add(server,modules){
           };
 
           // cancel the reservation
-          await tierModel.updateOne(updateQuery, updateValues).then(function(reservation) {
+          await tierModel.updateOne(updateQuery, updateValues).then(function (reservation) {
             console.log('Reservation cancelled successfully');
           }).catch(errorFn);
 
@@ -684,7 +726,7 @@ function add(server,modules){
             year: reservation.year
           };
 
-          await tierModel.create(newReserveInstance).then(function() {
+          await tierModel.create(newReserveInstance).then(function () {
             console.log('New reservation created successfully');
           }).catch(errorFn);
         }
@@ -693,14 +735,14 @@ function add(server,modules){
   }
 
 
-  server.post('/change-password', async function(req, resp) {
+  server.post('/change-password', async function (req, resp) {
     console.log('Changing password...');
 
     const username = req.session.user.username;
     const { currentPassword, newPassword, confirmNewPassword } = req.body;
 
     if (newPassword !== confirmNewPassword) {
-      return resp.send({valid: false, reason: "New passwords do not match."});
+      return resp.send({ valid: false, reason: "New passwords do not match." });
     }
 
     const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
@@ -728,7 +770,7 @@ function add(server,modules){
       const hashedNewPassword = await bcrypt.hash(newPassword, saltRounds);
 
       await userModel.updateOne({ username: username }, { $set: { password: hashedNewPassword } });
-      
+
       console.log('Password updated successfully for user:', username);
       resp.send({ valid: true, reason: "Password changed successfully." });
 
@@ -739,20 +781,22 @@ function add(server,modules){
   });
 
   // post request for toggle-role
-  server.post('/toggle-role', function(req, resp) {
+  server.post('/toggle-role', function (req, resp) {
     // elements passed: username
-    let searchQuery = { $or: [
-      { username: req.body.username },
-      { email: req.body.username }
-    ]};
+    let searchQuery = {
+      $or: [
+        { username: req.body.username },
+        { email: req.body.username }
+      ]
+    };
 
-    userModel.findOne(searchQuery).lean().then(function(user) {
+    userModel.findOne(searchQuery).lean().then(function (user) {
       if (user == null) {
         resp.redirect('/search');
         return;
       }
       let useris_manager = user.is_manager;
-      userModel.updateOne( searchQuery, { is_manager: !useris_manager }).then(function() {
+      userModel.updateOne(searchQuery, { is_manager: !useris_manager }).then(function () {
         console.log('Role toggled');
         resp.redirect('/search');
       }).catch(errorFn);
@@ -761,20 +805,22 @@ function add(server,modules){
   });
 
   // post request for toggle-admin-role
-  server.post('/toggle-admin-role', function(req, resp) {
+  server.post('/toggle-admin-role', function (req, resp) {
     // elements passed: username
-    let searchQuery = { $or: [
-      { username: req.body.username },
-      { email: req.body.username }
-    ]};
+    let searchQuery = {
+      $or: [
+        { username: req.body.username },
+        { email: req.body.username }
+      ]
+    };
 
-    userModel.findOne(searchQuery).lean().then(function(user) {
+    userModel.findOne(searchQuery).lean().then(function (user) {
       if (user == null) {
         resp.redirect('/search');
         return;
       }
       let useris_admin = user.is_admin;
-      userModel.updateOne( searchQuery, { is_admin: !useris_admin }).then(function() {
+      userModel.updateOne(searchQuery, { is_admin: !useris_admin }).then(function () {
         console.log('Admin role toggled');
         resp.redirect('/search');
       }).catch(errorFn);
@@ -783,7 +829,7 @@ function add(server,modules){
   });
 
   // update user role (admin only)
-  server.post('/update-user-role', auth.requireAdmin, function(req, resp) {
+  server.post('/update-user-role', auth.requireAdmin, function (req, resp) {
     console.log('Updating user role...');
     console.log('Request body:', req.body);
 
@@ -807,7 +853,7 @@ function add(server,modules){
     // Use username as search query (more reliable than ObjectId)
     let searchQuery = { username: username };
 
-    userModel.findOne(searchQuery).lean().then(function(user) {
+    userModel.findOne(searchQuery).lean().then(function (user) {
       if (user == null) {
         console.log(`User not found: ${username}`);
         return resp.status(404).send({ success: false, message: 'User not found' });
@@ -821,16 +867,16 @@ function add(server,modules){
         is_manager: is_manager
       };
 
-      userModel.updateOne(searchQuery, updateData).then(function(updateResult) {
+      userModel.updateOne(searchQuery, updateData).then(function (updateResult) {
         console.log(`Role updated for ${username}: Admin=${is_admin}, Manager=${is_manager}`);
         console.log('Update result:', updateResult);
         resp.send({ success: true, message: 'Role updated successfully' });
-      }).catch(function(error) {
+      }).catch(function (error) {
         console.error('Error updating role:', error);
         errorFn(error);
         resp.status(500).send({ success: false, message: 'Error updating role: ' + error.message });
       });
-    }).catch(function(error) {
+    }).catch(function (error) {
       console.error('Error finding user:', error);
       errorFn(error);
       resp.status(500).send({ success: false, message: 'Error finding user: ' + error.message });

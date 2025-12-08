@@ -1,4 +1,4 @@
-function add(server, modules){
+function add(server, modules) {
   // establish all module constants
   const dbmodel = modules.dbmodel;
   const bcrypt = modules.bcrypt;
@@ -16,56 +16,59 @@ function add(server, modules){
   const databaseName = dbmodel.databaseName;
   const errorFn = dbmodel.errorFn;
   const successFn = dbmodel.successFn;
-  
-  server.get('/', function(req, resp){
-    
-    resp.render('main',{
-        layout: 'index',
-        title: 'TechLite',
+
+  // Import query validation middleware
+  const validateQuery = require('../middleware/validateQuery');
+
+  server.get('/', function (req, resp) {
+
+    resp.render('main', {
+      layout: 'index',
+      title: 'TechLite',
     });
   });
 
-  server.get('/main', function(req, resp){
+  server.get('/main', function (req, resp) {
     resp.redirect('/');
   });
-  
+
   // redirect to toggle login pop-up
-  server.get('/create-account-success', function(req, resp){
+  server.get('/create-account-success', function (req, resp) {
     resp.redirect('/?create_account=success');
   });
 
   // redirect to toggle login pop-up
-  server.get('/create-account-success-manager', function(req, resp){
+  server.get('/create-account-success-manager', function (req, resp) {
     resp.redirect('/profile?create_account=success');
   });
 
-  server.get('/manage', function(req, resp){
-    
-    resp.render('manage',{
-        layout: 'index',
-        title: 'TechLite - Manage Reservations',
+  server.get('/manage', function (req, resp) {
+
+    resp.render('manage', {
+      layout: 'index',
+      title: 'TechLite - Manage Reservations',
     });
   });
 
-  server.get('/profile', auth.requireAuth, function(req, resp){
-    resp.render('profile',{
-        layout: 'index',
-        title: 'TechLite - Profile',
-        isManager: req.session.user.is_manager == true,
-        isAdmin: req.session.user.is_admin == true,
+  server.get('/profile', auth.requireAuth, function (req, resp) {
+    resp.render('profile', {
+      layout: 'index',
+      title: 'TechLite - Profile',
+      isManager: req.session.user.is_manager == true,
+      isAdmin: req.session.user.is_admin == true,
     });
   });
 
-  server.get('/reserve', function(req, resp){
-      resp.render('reserve',{
-          layout: 'index',
-          title: 'TechLite - Reserve Your Seat',
-          isPreselect: false,
-      });
+  server.get('/reserve', validateQuery.validateTierParam, function (req, resp) {
+    resp.render('reserve', {
+      layout: 'index',
+      title: 'TechLite - Reserve Your Seat',
+      isPreselect: false,
+    });
   });
 
 
-  server.get('/search', function(req, resp){
+  server.get('/search', function (req, resp) {
     let isManager;
     if (req.session && req.session.user) {
       isManager = req.session.user.is_manager == true;
@@ -73,30 +76,30 @@ function add(server, modules){
       isManager = false;
     }
 
-    resp.render('search',{
-        layout: 'index',
-        title: 'TechLite - Search',
-        isManager: isManager,
+    resp.render('search', {
+      layout: 'index',
+      title: 'TechLite - Search',
+      isManager: isManager,
     });
   });
 
-  server.get('/admin-panel', auth.requireAdmin, function(req, resp){
-    resp.render('admin_panel',{
-        layout: 'index',
-        title: 'TechLite - Admin Panel',
-        isAdmin: true,
+  server.get('/admin-panel', auth.requireAdmin, function (req, resp) {
+    resp.render('admin_panel', {
+      layout: 'index',
+      title: 'TechLite - Admin Panel',
+      isAdmin: true,
     });
   });
 
-  server.get('/services', function(req, resp){
-      
-      resp.render('services',{
-          layout: 'index',
-          title: 'TechLite - Services',
-      });
+  server.get('/services', function (req, resp) {
+
+    resp.render('services', {
+      layout: 'index',
+      title: 'TechLite - Services',
+    });
   });
 
-  
+
 }
 
 module.exports.add = add;
