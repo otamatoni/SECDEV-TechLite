@@ -38,20 +38,21 @@ function add(server, modules) {
       valid = true;
     }
 
-    user = {
-      _id: user._id,
-      username: user.username,
-      email: user.email,
-      display: user.display,
-      is_manager: user.is_manager,
-      is_admin: user.is_admin,
-      img_url: user.img_url,
-      banner_url: user.banner_url,
-      bio_msg: user.bio_msg
-    }
-
     // below is a placeholder
     if (valid) {
+
+      user = {
+        _id: user._id,
+        username: user.username,
+        email: user.email,
+        display: user.display,
+        is_manager: user.is_manager,
+        is_admin: user.is_admin,
+        img_url: user.img_url,
+        banner_url: user.banner_url,
+        bio_msg: user.bio_msg
+      }
+
       // check if Remember Me is checked
       console.log('Remember Me: ' + req.body.remember);
       if (req.body.remember) {
@@ -102,6 +103,15 @@ function add(server, modules) {
       console.log('Obtained Username: ' + user.username);
     } else {
       console.log('No User Found');
+
+      await logAuthenticationEvent(
+        'login_failure',
+        req.body.username,
+        req,
+        {
+          failureReason: 'invalid_credentials'
+        }
+      );
     }
 
 
@@ -378,7 +388,7 @@ function add(server, modules) {
     password: password,
     confirmPassword: confirmPassword,
     is_manager: is_manager
-}; */
+  }; */
   // check creation of new account
   server.post('/create-account', async function (req, resp) {  //async function for asynchronous operations
     // trim whitespaces in every element in the data object
@@ -605,30 +615,30 @@ function add(server, modules) {
   function deleteActiveReservations(user) {
     /* 
     through all tiers
-
+  
     User Assigned Reservations (parameters needed):
     find
     - assigned_to = user.username
     - email = user.email
     - taken = true
     - cancelled_by = null
-
+  
     Then filter by date is greater than datetime now using parameters:
     - year
     - month
     - day
     - time_start (hour, minute)
-
+  
     User Assigned Reservations Edit
     - cancelled_by = user._id;
-
+  
     Recreate the slots (paramters needed): From User Assigned Reservations
     - seats
     - time_start (time_end)
     - month
     - day
     - year
-
+  
     seats: seat,
     reservation_id: null, //objectID type
     cancelled_by: null,
