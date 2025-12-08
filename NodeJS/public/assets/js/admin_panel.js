@@ -1,7 +1,57 @@
 // Admin Panel JavaScript
 let currentUsername = null;
 
+// Load security questions for admin panel
+async function loadAdminSecurityQuestions() {
+    try {
+        const response = await fetch('/security-questions');
+        const data = await response.json();
+
+        if (data.questions) {
+            const question1Select = document.getElementById('adminSecurityQuestion1');
+            const question2Select = document.getElementById('adminSecurityQuestion2');
+            
+            if (question1Select && question2Select) {
+                question1Select.innerHTML = '<option value="">Select a security question</option>';
+                question2Select.innerHTML = '<option value="">Select a security question</option>';
+                
+                data.questions.forEach(function(question) {
+                    const option1 = document.createElement('option');
+                    option1.value = question;
+                    option1.textContent = question;
+                    question1Select.appendChild(option1);
+                    
+                    const option2 = document.createElement('option');
+                    option2.value = question;
+                    option2.textContent = question;
+                    question2Select.appendChild(option2);
+                });
+
+                // Ensure security questions are different
+                question1Select.addEventListener('change', function() {
+                    if (this.value === question2Select.value && this.value !== '') {
+                        alert('Security questions must be different. Please select a different question.');
+                        this.value = '';
+                    }
+                });
+                
+                question2Select.addEventListener('change', function() {
+                    if (this.value === question1Select.value && this.value !== '') {
+                        alert('Security questions must be different. Please select a different question.');
+                        this.value = '';
+                    }
+                });
+            }
+        }
+    } catch (error) {
+        console.error('Error loading security questions:', error);
+    }
+}
+
 document.addEventListener('DOMContentLoaded', function () {
+    // Load security questions
+    loadAdminSecurityQuestions();
+
     // Setup popup event listeners
     const createAccountBtn = document.getElementById('adminCreateAccountBtn');
     const createAccountPopup = document.getElementById('adminCreateAccountPopup');
@@ -257,10 +307,30 @@ function validateAdminAccountCreation() {
     const password = form.querySelector('input[name="newPassword"]').value;
     const confirmPassword = form.querySelector('input[name="confirmPassword"]').value;
     const accountType = form.querySelector('select[name="accountType"]').value;
+    const securityQuestion1 = form.querySelector('select[name="securityQuestion1"]').value;
+    const securityAnswer1 = form.querySelector('input[name="securityAnswer1"]').value.trim();
+    const securityQuestion2 = form.querySelector('select[name="securityQuestion2"]').value;
+    const securityAnswer2 = form.querySelector('input[name="securityAnswer2"]').value.trim();
 
     // Validate form values
     if (!username || !email || !password || !confirmPassword || !accountType) {
         alert("All fields must be filled out");
+        return false;
+    }
+
+    // Validate security questions
+    if (!securityQuestion1 || !securityAnswer1 || !securityQuestion2 || !securityAnswer2) {
+        alert("Security questions and answers are required");
+        return false;
+    }
+
+    if (securityQuestion1 === securityQuestion2) {
+        alert("Security questions must be different");
+        return false;
+    }
+
+    if (securityAnswer1.length < 2 || securityAnswer2.length < 2) {
+        alert("Security answers must be at least 2 characters long");
         return false;
     }
 
@@ -306,6 +376,10 @@ async function validateAndCreateAdminAccount() {
     const password = form.querySelector('input[name="newPassword"]').value;
     const confirmPassword = form.querySelector('input[name="confirmPassword"]').value;
     const accountType = form.querySelector('select[name="accountType"]').value;
+    const securityQuestion1 = form.querySelector('select[name="securityQuestion1"]').value;
+    const securityAnswer1 = form.querySelector('input[name="securityAnswer1"]').value.trim();
+    const securityQuestion2 = form.querySelector('select[name="securityQuestion2"]').value;
+    const securityAnswer2 = form.querySelector('input[name="securityAnswer2"]').value.trim();
 
     const is_admin = accountType === 'admin';
     const is_manager = accountType === 'manager';
@@ -317,7 +391,11 @@ async function validateAndCreateAdminAccount() {
         password: password,
         confirmPassword: confirmPassword,
         is_manager: is_manager,
-        is_admin: is_admin
+        is_admin: is_admin,
+        securityQuestion1: securityQuestion1,
+        securityAnswer1: securityAnswer1,
+        securityQuestion2: securityQuestion2,
+        securityAnswer2: securityAnswer2
     };
 
     try {

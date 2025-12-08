@@ -24,7 +24,7 @@ server.use(express.static('public', {
 }));
 
 //bcrypt is a library that will help us hash passwords
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const saltRounds = 10;  // keep this at 10
 // end bcrypt
 
