@@ -1,5 +1,5 @@
 if (window.location.pathname === '/reserve') {
-    document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('DOMContentLoaded', function () {
         //alert(document.getElementById("isPreselect"));
         if (document.getElementById("isPreselect")) {
             // post request for preselected data
@@ -10,13 +10,13 @@ if (window.location.pathname === '/reserve') {
                     mode: "preselect"
                 },
                 async: false,  // Make the request synchronous
-                success: function(preselect, status) {
+                success: function (preselect, status) {
                     if (status === 'success') {
                         const reservationStr = preselect.reservation;
                         //decoding the string into reservation json object
                         // combine YYYY-MM-DD/time_start/Tier/Seat to string so easy to split() with / and -
                         // const reservation = `${year}-${month}-${day}/${time_start}/${tier}/${seats}`;
-                        console.log("Reservation (Preselect): "+reservationStr);
+                        console.log("Reservation (Preselect): " + reservationStr);
                         const reservation = {
                             year: reservationStr.split('-')[0],
                             month: reservationStr.split('-')[1],
@@ -37,14 +37,14 @@ if (window.location.pathname === '/reserve') {
 }
 
 function loadPreselected(reservation) {
-    
+
 
 }
 
 function populateDays() {
     const daySelect = document.getElementById('daySelect');
     daySelect.innerHTML = '<option value = "0">Select a Day</option>'; // Reset
-    
+
     const today = getCurrentDateTime();
     for (let i = 0; i < 3; i++) {
         const futureDate = new Date(today);
@@ -69,6 +69,7 @@ function checkSelectionAndPopulateTimeBlocks() {
         showSeats(tierSelect.value); // Populate if both selections are made
     } else {
         document.getElementById('seatsContainer').innerHTML = ''; // Clear seats
+        document.getElementById('timeBlocksContainer').innerHTML = ''; // Clear timeslots
         document.getElementById('timeBlocksContainer').style.display = 'none';
         document.getElementById('reservationForm').style.display = 'none';
     }
@@ -79,7 +80,7 @@ let unavailableTimeSlots = {};
 function validateSelection() {
     const tierSelect = document.getElementById('tierSelect').value;
     const daySelect = document.getElementById('daySelect').value;
-    
+
     // Check if both selections are valid
     if (tierSelect && daySelect != "0") {
         showSeats(tierSelect); // Now we only show seats if both selections are valid
@@ -93,32 +94,32 @@ function validateSelection() {
 // function to determine if the current seat is unavailable or not based on number of taken_false seats
 function isSeatUnavailable(seatNumber, tierNumber, daySelected, monthSelected, yearSelected) {
     var isUnavailable = false;
-    
+
     // this comment should be irrelevant now ---> //if you're worried about 30, 31, and then 1 (of next month), dw. Month doesn't really matter, only the days ;)
-    
+
     $.ajax({
         url: 'reserve',
         type: 'POST',
-        data: { 
-            seat_num: Number(seatNumber), 
-            tier_num: tierNumber, 
-            day_num: daySelected, 
-            month_num: monthSelected, 
-            year_num: yearSelected , 
+        data: {
+            seat_num: Number(seatNumber),
+            tier_num: tierNumber,
+            day_num: daySelected,
+            month_num: monthSelected,
+            year_num: yearSelected,
             mode: "taken_false"
         },
         async: false,  // Make the request synchronous
-        success: function(available, status) {
+        success: function (available, status) {
             if (status === 'success') {
                 let size = Number(available.seats.length);
                 isUnavailable = size == 0;
             }
         },
-        error: function() {
+        error: function () {
             //no errors :)
         }
     });
-    
+
     return isUnavailable;
     //return isUnavailable;
 }
@@ -126,6 +127,13 @@ function isSeatUnavailable(seatNumber, tierNumber, daySelected, monthSelected, y
 function showSeats(tier) {
     const seatsContainer = document.getElementById('seatsContainer');
     seatsContainer.innerHTML = ''; // Clear previous seats
+
+    // Also clear timeslots when showing new seats
+    const timeBlocksContainer = document.getElementById('timeBlocksContainer');
+    if (timeBlocksContainer) {
+        timeBlocksContainer.innerHTML = '';
+        timeBlocksContainer.style.display = 'none';
+    }
 
     //also get the day selected to determine which to fetch from db
 
@@ -159,7 +167,7 @@ function showSeats(tier) {
 
         seatsAvailArray.push(seatAvail);
         seatsArray.push(seat);
-        
+
         if (!seatAvail) {
             seat.classList.add('unavailable');
             // adds not allow cursor to the unavailable seats classe of not manager
@@ -169,7 +177,7 @@ function showSeats(tier) {
             }
         }//else, then available
         if (seatAvail || getIsManager()) {  // manager allowed to click on unavailable seats
-            seat.addEventListener('click', function() {
+            seat.addEventListener('click', function () {
 
                 // Handle seat selection here
                 if (!this.classList.contains('selected')) {
@@ -178,7 +186,7 @@ function showSeats(tier) {
                     document.querySelectorAll('.seat.selected').forEach(selectedSeat => {
                         selectedSeat.classList.remove('selected');
                     });
-                    
+
                     this.classList.add('selected');
 
 
@@ -187,7 +195,7 @@ function showSeats(tier) {
                     //     this.classList.remove('unavailable');
                     // } 
                     // // (make all seats that was initially unavailable to be unavailable again)
-                    
+
                     // let match = this.innerHTML.match(/\d+/);
                     // let number = match ? Number(match[0]) : null;
                     // for (let i = 0; i < 15; i++) {
@@ -200,7 +208,7 @@ function showSeats(tier) {
                 }
             });
         }
-        
+
         columns[columnIndex].appendChild(seat);
     }
 }
@@ -229,16 +237,16 @@ function populateTimeBlocksRes(seat_number, tier_number, day_number, month_numbe
     $.ajax({
         url: 'reserve',
         type: 'POST',
-        data: { 
-            seat_num: Number(seat_number), 
-            tier_num: tier_number, 
-            day_num: day_number, 
+        data: {
+            seat_num: Number(seat_number),
+            tier_num: tier_number,
+            day_num: day_number,
             month_num: month_number,
             year_num: year_number,
             mode: "all"
         },
         async: false,  // Make the request synchronous
-        success: function(all, status) {
+        success: function (all, status) {
             if (status === 'success') {
                 unavailableTimeSlots = {};
 
@@ -247,17 +255,17 @@ function populateTimeBlocksRes(seat_number, tier_number, day_number, month_numbe
                 for (let i = 0; i < 4; i++) {
                     const row = document.createElement('div');
                     row.classList.add('slot-row');
-                    container.appendChild(row); 
+                    container.appendChild(row);
                     rows.push(row);
                 }
 
-                
+
 
                 //add the timeblocks
                 for (let i = 0; i < all.seats.length; i++) {
 
                     //just adding the time slots content
-                    const time = `${Math.floor((all.seats[i].time_start)/100).toString().padStart(2, '0')}:${((all.seats[i].time_start)%100).toString().padStart(2, '0')}`;
+                    const time = `${Math.floor((all.seats[i].time_start) / 100).toString().padStart(2, '0')}:${((all.seats[i].time_start) % 100).toString().padStart(2, '0')}`;
                     const block = document.createElement('button');
                     block.classList.add('time-slot');
                     block.textContent = time;
@@ -268,8 +276,8 @@ function populateTimeBlocksRes(seat_number, tier_number, day_number, month_numbe
                     const blockDate = new Date(year_number, month_number - 1, day_number, hour, minute);
 
                     // getting booleans with given day_number, month_number, year_number, time_start
-                    let past = isPast(blockDate); 
-                    let oneHour = isWithinOneHour(blockDate) && !getIsManager(); 
+                    let past = isPast(blockDate);
+                    let oneHour = isWithinOneHour(blockDate) && !getIsManager();
                     if (!getIsRealtime()) { // real-time control
                         past = false;
                         oneHour = false;
@@ -277,7 +285,7 @@ function populateTimeBlocksRes(seat_number, tier_number, day_number, month_numbe
 
                     const rowIndex = Math.floor(i / 12);
 
-                    if(all.seats[i].taken == true || past || oneHour) { // only users/members are restricted from oneHour
+                    if (all.seats[i].taken == true || past || oneHour) { // only users/members are restricted from oneHour
                         block.title = `Time block taken.`;
                         block.classList.add('unavailable');
                         if (past) {
@@ -290,13 +298,13 @@ function populateTimeBlocksRes(seat_number, tier_number, day_number, month_numbe
                         }
                         unavailableTimeSlots[time] = { name: all.seats[i].assigned_to, email: all.seats[i].email };
                         //better we modify na rin the unavailableTimeSlots[]
-                        
+
                         // only allow managers to click on unavailable time slots given that it's not past or within one hour
                         if (getIsManager() && !past) {
-                            block.onclick = () => showDetails(time,block);
+                            block.onclick = () => showDetails(time, block);
                         }
                     } else {
-                        block.onclick = () =>  {
+                        block.onclick = () => {
                             let selectionLimit = 4;
                             const formDiv = $('#reservationForm');
 
@@ -317,7 +325,7 @@ function populateTimeBlocksRes(seat_number, tier_number, day_number, month_numbe
                                 prevUnavailBlock_InnerHTML = null;
                             }
 
-                            if (!getLogged()){ // guards against hardcoded values
+                            if (!getLogged()) { // guards against hardcoded values
                                 $('form[name="reservationForm"] :submit').val('Login to Reserve');
                             } else if (getIsManager()) {   // manager to revert UI to reserve
 
@@ -331,7 +339,7 @@ function populateTimeBlocksRes(seat_number, tier_number, day_number, month_numbe
                                     formDiv.find('input[name="name"]').val(previousNameField);
                                     formDiv.find('input[name="email"]').val(previousEmailField);
                                 }
-                                
+
                                 selectionLimit = 48; // manager gets full selection limit
                                 let submitButton = document.querySelector('div.reservation-form-buttons-container input[type="submit"]');
                                 submitButton.value = "Reserve"
@@ -344,16 +352,16 @@ function populateTimeBlocksRes(seat_number, tier_number, day_number, month_numbe
                                 document.querySelector('div.reservation-form-fields-container input[name="email"]').value = getEmail();
                             }
 
-                            
 
-                            if (selectedBlocks < selectionLimit) { 
+
+                            if (selectedBlocks < selectionLimit) {
                                 block.classList.toggle('selected');
                                 const isSelected = block.classList.contains('selected');
                                 selectedBlocks = isSelected ? selectedBlocks + 1 : selectedBlocks - 1;
-                        
+
                                 const form = document.getElementById('reservationForm');
 
-                                
+
 
                                 hasSelectedBlocks = selectedBlocks > 0;
 
@@ -387,10 +395,10 @@ function populateTimeBlocksRes(seat_number, tier_number, day_number, month_numbe
                     }
                     rows[rowIndex].appendChild(block);
                 }
-                
+
             }
         },
-        error: function() {
+        error: function () {
             //no errors :)
         }
     });
@@ -412,16 +420,16 @@ function populateTimeBlocksManage(seat_number, tier_number, day_number, month_nu
     $.ajax({
         url: 'reserve',
         type: 'POST',
-        data: { 
-            seat_num: Number(seat_number), 
-            tier_num: tier_number, 
-            day_num: day_number, 
+        data: {
+            seat_num: Number(seat_number),
+            tier_num: tier_number,
+            day_num: day_number,
             month_num: month_number,
             year_num: year_number,
             mode: "all"
         },
         async: false,  // Make the request synchronous
-        success: function(all, status) {
+        success: function (all, status) {
             if (status === 'success') {
                 unavailableTimeSlots = {};
 
@@ -430,7 +438,7 @@ function populateTimeBlocksManage(seat_number, tier_number, day_number, month_nu
                 for (let i = 0; i < 8; i++) {
                     const row = document.createElement('div');
                     row.classList.add('slot-row');
-                    container.appendChild(row); 
+                    container.appendChild(row);
                     rows.push(row);
                 }
 
@@ -438,7 +446,7 @@ function populateTimeBlocksManage(seat_number, tier_number, day_number, month_nu
                 for (let i = 0; i < all.seats.length; i++) {
 
                     //just adding the time slots content
-                    const time = `${Math.floor((all.seats[i].time_start)/100).toString().padStart(2, '0')}:${((all.seats[i].time_start)%100).toString().padStart(2, '0')}`;
+                    const time = `${Math.floor((all.seats[i].time_start) / 100).toString().padStart(2, '0')}:${((all.seats[i].time_start) % 100).toString().padStart(2, '0')}`;
                     const block = document.createElement('button');
                     block.classList.add('time-slot');
                     block.textContent = time;
@@ -450,8 +458,8 @@ function populateTimeBlocksManage(seat_number, tier_number, day_number, month_nu
                     const blockDate = new Date(year_number, month_number - 1, day_number, hour, minute);
 
                     // getting booleans with given day_number, month_number, year_number, time_start
-                    let past = isPast(blockDate); 
-                    let oneHour = isWithinOneHour(blockDate) && !getIsManager(); 
+                    let past = isPast(blockDate);
+                    let oneHour = isWithinOneHour(blockDate) && !getIsManager();
                     if (!getIsRealtime()) { // real-time control
                         past = false;
                         oneHour = false;
@@ -459,7 +467,7 @@ function populateTimeBlocksManage(seat_number, tier_number, day_number, month_nu
 
                     const rowIndex = Math.floor(i / 6);
 
-                    if(all.seats[i].taken == true || past || oneHour) { // only users/members are restricted from oneHour
+                    if (all.seats[i].taken == true || past || oneHour) { // only users/members are restricted from oneHour
                         block.title = `Time block taken.`;
                         block.classList.add('unavailable');
                         if (past) {
@@ -473,10 +481,10 @@ function populateTimeBlocksManage(seat_number, tier_number, day_number, month_nu
 
                         unavailableTimeSlots[time] = { name: all.seats[i].assigned_to, email: all.seats[i].email };
 
-                        block.onclick = () =>  {event.preventDefault();}
-                        
+                        block.onclick = () => { event.preventDefault(); }
+
                     } else {
-                        block.onclick = () =>  {
+                        block.onclick = () => {
                             event.preventDefault();
 
                             // Count selected blocks
@@ -486,24 +494,24 @@ function populateTimeBlocksManage(seat_number, tier_number, day_number, month_nu
                             // Select all child elements within the div
                             let childElements = divElement.querySelectorAll('*');
                             let countSelected = 0;
-                            childElements.forEach(function(childElement) {
+                            childElements.forEach(function (childElement) {
                                 if (compareBackgroundColorHex(childElement, "#FFFFFF")) {
                                     countSelected++;
                                 }
                             });
 
-                            
-                            
+
+
                             let selectionLimit = countSelected;
 
-                            
-                            
-                            if (selectedBlocks < selectionLimit) { 
+
+
+                            if (selectedBlocks < selectionLimit) {
                                 block.classList.toggle('selected');
                                 const isSelected = block.classList.contains('selected');
                                 selectedBlocks = isSelected ? selectedBlocks + 1 : selectedBlocks - 1;
-                           
-                        
+
+
                                 let hasSelectedBlocks = selectedBlocks > 0;
 
                                 // updateBtn.style.display = hasSelectedBlocks ? 'block' : 'none';
@@ -517,10 +525,10 @@ function populateTimeBlocksManage(seat_number, tier_number, day_number, month_nu
                     }
                     rows[rowIndex].appendChild(block);
                 }
-                
+
             }
         },
-        error: function() {
+        error: function () {
             //no errors :)
         }
     });
@@ -542,12 +550,12 @@ let hasSelectedBlocks = false;
 let previousNameField = null;
 let previousEmailField = null;
 
-function showDetails(time,block) { // should only execute if it's manager
-    if (!getLogged()){ // guards against hardcoded values
+function showDetails(time, block) { // should only execute if it's manager
+    if (!getLogged()) { // guards against hardcoded values
         $('form[name="reservationForm"] :submit').val('Login to Reserve');
         return;
     }
-    
+
     block.style.backgroundColor = "#4CAF50";
 
     // manually changing instead of toggle to esnure robustness
@@ -564,9 +572,9 @@ function showDetails(time,block) { // should only execute if it's manager
         if (usernameInput) {
             usernameInput.readOnly = true;
         }
-        
+
     }
-    
+
     let submitButton = document.querySelector('div.reservation-form-buttons-container input[type="submit"]');
     submitButton.value = "Edit"
     submitButton.style.width = "48%";
@@ -574,7 +582,7 @@ function showDetails(time,block) { // should only execute if it's manager
     deleteButtonRes.style.display = "block";
     deleteButtonRes.style.width = "48%";
 
-    if (prevUnavailBlock_InnerHTML != block.innerHTML){ // toggles unavailable time block selection to be visible 
+    if (prevUnavailBlock_InnerHTML != block.innerHTML) { // toggles unavailable time block selection to be visible 
         prevUnavailBlock = block;
         prevUnavailBlock_InnerHTML = block.innerHTML;
 
@@ -586,7 +594,7 @@ function showDetails(time,block) { // should only execute if it's manager
         }
 
         is_prev_timeBlock_taken = true;
-        
+
         const details = unavailableTimeSlots[time];
 
         formDiv.find('input[name="name"]').val(details.name);
@@ -600,7 +608,7 @@ function showDetails(time,block) { // should only execute if it's manager
         prevUnavailBlock = null;
         prevUnavailBlock_InnerHTML = null;
         is_prev_timeBlock_taken = false;
-        
+
         submitButton.value = "Reserve"
         submitButton.style.width = "100%";
         deleteButtonRes = document.getElementById('deleteButtonRes');
@@ -613,7 +621,7 @@ function showDetails(time,block) { // should only execute if it's manager
         formDiv.find('input[name="name"]').val(previousNameField);
         formDiv.find('input[name="email"]').val(previousEmailField);
     } else {    // if no selected time blocks when toggling the same unavailable time block selection, then hide the reservation form
-        
+
         prevUnavailBlock = null;
         prevUnavailBlock_InnerHTML = null;
         is_prev_timeBlock_taken = false;
@@ -624,7 +632,7 @@ function showDetails(time,block) { // should only execute if it's manager
         deleteButtonRes = document.getElementById('deleteButtonRes');
         deleteButtonRes.style.display = "none";
         deleteButtonRes.style.width = "100%";
-        
+
         // clears the input fields of the form and reverts
         const formDiv = $('#reservationForm');
         //reset
@@ -671,6 +679,6 @@ function toggleFormVisibility(show) {   // currently unused
     }
 }
 
-function testAlert(){
+function testAlert() {
     alert("This is a test alert!");
 }

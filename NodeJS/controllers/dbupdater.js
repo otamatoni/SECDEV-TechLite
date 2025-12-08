@@ -1,4 +1,4 @@
-function add(server,modules){
+function add(server, modules) {
     // establish all module constants
     const dbmodel = modules.dbmodel;
     const tier1_schedModel = dbmodel.tier1_schedModel;
@@ -15,15 +15,15 @@ function add(server,modules){
     // checkDatabase(); // might conflict with checkDateTime if both are called at the same time
 
     // Call checkDateTime every minute (60000 milliseconds)
-    setInterval(checkDateTime, 1000*60);
+    setInterval(checkDateTime, 1000 * 60);
     // Call checkOldDate every 24 hours (86400000 milliseconds)
     setInterval(() => {
         if (deletePastAvailable) checkOldDate().catch(console.error);
-    }, 1000*60*60*24);
+    }, 1000 * 60 * 60 * 24);
     // Call checkDatabase every 10 minutes (600000 milliseconds)
-    setInterval(checkDatabase, 1000*60*10);
+    setInterval(checkDatabase, 1000 * 60 * 10);
 
-    async function createNewDay (year, month, day) {
+    async function createNewDay(year, month, day) {
         const seatCount = 15;
         const tiers = 3;
         // 30 minute time intervals
@@ -51,7 +51,7 @@ function add(server,modules){
             // middle loop: seats
             for (let seatNum = 1; seatNum <= seatCount; seatNum++) {
                 // inner loop: time_starts for each
-                timeStarts.forEach(async function(timeStart) {
+                timeStarts.forEach(async function (timeStart) {
                     // create a new day (document) for the seat of the tiernum using the tiermodel
                     //time_end is timeStart + 30 minutes, but + 70 when timeStart%100 = 30
                     const timeEnd = timeStart + (timeStart % 100 === 30 ? 70 : 30);
@@ -82,46 +82,54 @@ function add(server,modules){
 
     // checks the collection per day interval (today, tomorrow, and the day after tomorrow)
     async function checkDate(year, month, day) {
-        // get all the time slots for the day throughout all the tier collections
-        // map each model to the corresponding tier number (for loop)
-        const tierModels = [tier1_schedModel, tier2_schedModel, tier3_schedModel];
+        try {
+            // get all the time slots for the day throughout all the tier collections
+            // map each model to the corresponding tier number (for loop)
+            const tierModels = [tier1_schedModel, tier2_schedModel, tier3_schedModel];
 
-        // if lengthCount = 0, then create a new day using createNewDay() function
-        let lengthCount = 0;
-        for (let i = 0; i < tierModels.length; i++) {
-            await tierModels[i].find({year: year, month: month, day: day}).lean().then(function(slots) {
-                lengthCount += slots.length;
-            });
-        }
+            // if lengthCount = 0, then create a new day using createNewDay() function
+            let lengthCount = 0;
+            for (let i = 0; i < tierModels.length; i++) {
+                await tierModels[i].find({ year: year, month: month, day: day }).lean().then(function (slots) {
+                    lengthCount += slots.length;
+                });
+            }
 
-        console.log('Total slots found:', lengthCount, 'for', year, month, day);
+            console.log('Total slots found:', lengthCount, 'for', year, month, day);
 
-        if (lengthCount === 0) {
-            console.log('Creating new day timeslots for:', year, month, day);
-            createNewDay(year, month, day);
+            if (lengthCount === 0) {
+                console.log('Creating new day timeslots for:', year, month, day);
+                createNewDay(year, month, day);
+            }
+        } catch (error) {
+            console.error('Error in checkDate for', year, month, day, ':', error);
         }
     }
 
     // checks the collection per day interval (today, tomorrow, and the day after tomorrow)
     function checkDateTime() {
-        const currentDateTime = new Date();
-        console.log('Current date and time:', currentDateTime);
+        try {
+            const currentDateTime = new Date();
+            console.log('Current date and time:', currentDateTime);
 
-        // get check the date from currentDateTime and the next 2 days
-        for (let i = 0; i < 3; i++) {
-            let date = new Date(currentDateTime);
-            date.setDate(date.getDate() + i);
-            
-            let day = date.getDate();
-            let month = date.getMonth() + 1;
-            let year = date.getFullYear();
-        
-            checkDate(year, month, day);
+            // get check the date from currentDateTime and the next 2 days
+            for (let i = 0; i < 3; i++) {
+                let date = new Date(currentDateTime);
+                date.setDate(date.getDate() + i);
+
+                let day = date.getDate();
+                let month = date.getMonth() + 1;
+                let year = date.getFullYear();
+
+                checkDate(year, month, day);
+            }
+        } catch (error) {
+            console.error('Error in checkDateTime:', error);
         }
     }
-    
 
-    
+
+
 
     // checks the integrity of the database of the date and time slots, and creates when there are supposed slots missing
     // prolly not gonna implement this
@@ -133,16 +141,16 @@ function add(server,modules){
         let count = 0;
 
         // steps similar to checkDateTime
-        
+
         // get count from currentDateTime and the next 2 days
         for (let i = 0; i < 3; i++) {
             let date = new Date(currentDateTime);
             date.setDate(date.getDate() + i);
-            
+
             let day = date.getDate();
             let month = date.getMonth() + 1;
             let year = date.getFullYear();
-        
+
             checkDocDay(year, month, day);
         }
     }
@@ -173,7 +181,7 @@ function add(server,modules){
         let missingDocsArray = [];
         let deletedDocsArray = [];
         let createdDocsArray = [];
-        
+
 
         // the constants: year, month, day, reservation_id = null, cancelled_by = null, assigned_to = null, email = null, taken = false
         // variables: tier_num, seat_num, time_start(time_end)
@@ -189,7 +197,7 @@ function add(server,modules){
             // middle loop: seats
             for (let seatNum = 1; seatNum <= seatCount; seatNum++) {
                 // inner loop: time_starts for each
-                timeStarts.forEach(async function(timeStart) {
+                timeStarts.forEach(async function (timeStart) {
                     // create a new day (document) for the seat of the tiernum using the tiermodel
                     //time_end is timeStart + 30 minutes, but + 70 when timeStart%100 = 30
                     const timeEnd = timeStart + (timeStart % 100 === 30 ? 70 : 30);
@@ -235,8 +243,8 @@ function add(server,modules){
             }
 
             // check if there are any invalid documents by searching for documents that are not in allValidDocuments using (_id, except when cancelled_by != null)
-            let allDocs = await tierModels[tierNum - 1].find({year: year, month: month, day: day}).lean();
-            allDocs.forEach(function(doc) {
+            let allDocs = await tierModels[tierNum - 1].find({ year: year, month: month, day: day }).lean();
+            allDocs.forEach(function (doc) {
                 let found = false;
                 for (let i = 0; i < allValidDocuments.length; i++) {
                     if (doc._id.equals(allValidDocuments[i]._id)) {
@@ -247,7 +255,7 @@ function add(server,modules){
                 if (!found && doc.cancelled_by === null) {
                     allInvalidDocsArray.push(doc);
                     // delete the document
-                    tierModels[tierNum - 1].deleteOne({_id: doc._id}).catch(errorFn);
+                    tierModels[tierNum - 1].deleteOne({ _id: doc._id }).catch(errorFn);
                     deletedDocs++;
                     invalidDocs++;
                 }
@@ -263,8 +271,8 @@ function add(server,modules){
         console.log('---Date:', year, month, day);
         // console.log forloop
         for (let i = 0; i < tiers; i++) {
-            console.log('Tier:', i+1,' - ', validatedDocsArray[i], 'validated documents,', invalidDocsArray[i], 'invalid documents,', missingDocsArray[i], 'missing documents');
-            console.log('Tier:', i+1,' - ', createdDocsArray[i], 'created documents,', deletedDocsArray[i], 'deleted documents');
+            console.log('Tier:', i + 1, ' - ', validatedDocsArray[i], 'validated documents,', invalidDocsArray[i], 'invalid documents,', missingDocsArray[i], 'missing documents');
+            console.log('Tier:', i + 1, ' - ', createdDocsArray[i], 'created documents,', deletedDocsArray[i], 'deleted documents');
         }
 
         // show invalid docs
@@ -277,9 +285,9 @@ function add(server,modules){
         const currentYear = currentDate.getFullYear();
         const currentMonth = currentDate.getMonth() + 1; // Months are 0-based in JavaScript
         const currentDay = currentDate.getDate();
-    
+
         console.log('Checking old dates at:', currentDate);
-    
+
         const tierModels = [tier1_schedModel, tier2_schedModel, tier3_schedModel];
 
         for (let i = 0; i < tierModels.length; i++) {
@@ -293,18 +301,18 @@ function add(server,modules){
                         { year: currentYear, month: currentMonth, day: { $lt: currentDay } }
                     ]
                 });
-        
-                console.log("Tier:", i+1," - ", result.deletedCount, 'documents were deleted');
+
+                console.log("Tier:", i + 1, " - ", result.deletedCount, 'documents were deleted');
             } catch (err) {
                 console.error(err);
             }
         }
 
-        
+
     }
 
 
-  
-  }
-  
-  module.exports.add = add;
+
+}
+
+module.exports.add = add;

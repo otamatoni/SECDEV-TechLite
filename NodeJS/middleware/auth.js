@@ -64,7 +64,10 @@ function requireAdmin(req, resp, next) {
       return resp.status(403).json({ error: 'Unauthorized: Admin access required' });
     }
     // For page requests, redirect to home
-    return resp.redirect('/');
+    return resp.status(404).render('404', {
+      layout: 'index',
+      title: 'TechLite - Page Not Found'
+    });
   }
   next();
 }

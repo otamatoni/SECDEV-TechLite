@@ -1,0 +1,42 @@
+<!-- Preload Start-->
+{{> preload}}
+<!-- Preload End-->
+
+<!-- Header Start-->
+{{> header}}
+<!-- Header End -->
+
+<link rel="stylesheet" href="/assets/css/404.css">
+
+<!-- Cover Start -->
+<div class="cover-container" id="coverContainer">
+    <div class="cover-overlay" id="coverOverlay"></div>
+    <div class="cover-banner" id="coverBannerContainer"></div>
+</div>
+<!-- Cover End -->
+
+<!-- Error Section Start -->
+<div class="error-container">
+    <div class="error-content">
+        <div class="error-icon">
+            <i class="fa fa-exclamation-triangle"></i>
+        </div>
+        <h1 class="error-title">{{statusCode}}</h1>
+        <h2 class="error-subtitle">Something Went Wrong</h2>
+        <p class="error-message">{{message}}</p>
+        <p class="error-description">We're sorry for the inconvenience. Please try again later.</p>
+        <div class="error-actions">
+            <a href="/" class="error-button">Go to Homepage</a>
+            <a href="javascript:history.back()" class="error-button-secondary">Go Back</a>
+        </div>
+    </div>
+</div>
+<!-- Error Section End -->
+
+<!-- Contact Start -->
+{{> contact}}
+<!-- Contact End -->
+
+{{> footer}}
+
+<script src="/assets/js/404.js"></script>

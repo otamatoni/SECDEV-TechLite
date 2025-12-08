@@ -8,17 +8,17 @@ const express = require('express');
 const server = express();
 
 const bodyParser = require('body-parser');
-server.use(express.json()); 
+server.use(express.json());
 server.use(express.urlencoded({ extended: true }));
 
 const handlebars = require('express-handlebars');
 server.set('view engine', 'hbs');
 server.engine('hbs', handlebars.engine({
-    extname: 'hbs',
+  extname: 'hbs',
 }));
 
 // Static file serving with fallthrough enabled (default behavior - passes to next middleware if file not found)
-server.use(express.static('public', { 
+server.use(express.static('public', {
   fallthrough: true,
   index: false // Don't serve index files
 }));
@@ -33,12 +33,12 @@ const path = require('path');
 
 // Set up storage engine
 const storage = multer.diskStorage({
-    destination: function(req, file, cb) {
-        cb(null, 'public/uploads');
-    },
-    filename: function(req, file, cb) {
-        cb(null, file.fieldname + '-' + Date.now() + path.extname(file.originalname));
-    }
+  destination: function (req, file, cb) {
+    cb(null, 'public/uploads');
+  },
+  filename: function (req, file, cb) {
+    cb(null, file.fieldname + '-' + Date.now() + path.extname(file.originalname));
+  }
 });
 
 const upload = multer({ storage: storage });
@@ -55,12 +55,12 @@ const mongoStore = require('connect-mongodb-session')(session);
 
 server.use(session({
   secret: 'a secret fruit',
-  saveUninitialized: true, 
+  saveUninitialized: true,
   resave: false,
-  store: new mongoStore({ 
+  store: new mongoStore({
     uri: mongo_uri,
     collection: 'mySession',
-    expires: 1000*60*60*2 // 2 hours
+    expires: 1000 * 60 * 60 * 2 // 2 hours
   })
 }));
 
@@ -84,31 +84,27 @@ const modules = {
 
 //This part of the code will load the controllers that will interact
 //with the rest of the system.
-const controllers = ['routes','dbquery','dbaccounts','dbupdater'];
-for(let i=0; i<controllers.length; i++){
-  const ctrl = require('./controllers/'+controllers[i]);
+const controllers = ['routes', 'admin_routes', 'dbquery', 'dbaccounts', 'dbupdater'];
+for (let i = 0; i < controllers.length; i++) {
+  const ctrl = require('./controllers/' + controllers[i]);
 
   ctrl.add(server, modules);
 }
 
+// Import error handling middleware
+const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
+
 // 404 Error Handler - Must be after all routes and controllers
 // This catches all requests that don't match any route
-server.use(function(req, resp, next) {
-  // Only handle GET requests for 404 page (POST requests might be API calls)
-  if (req.method === 'GET') {
-    resp.status(404).render('404', {
-      layout: 'index',
-      title: 'TechLite - Page Not Found',
-    });
-  } else {
-    // For non-GET requests, send a JSON error
-    resp.status(404).json({ error: 'Not found' });
-  }
-});
+server.use(notFoundHandler);
+
+// Global Error Handler - Must be last middleware
+// This catches all errors passed via next(error) or thrown in routes
+server.use(errorHandler);
 
 const port = process.env.PORT || 3000;
-server.listen(port, function(){
-    console.log('Listening at port '+port);
+server.listen(port, function () {
+  console.log('Listening at port ' + port);
 });
 
 // export all the dbmodels
