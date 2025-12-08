@@ -1,8 +1,56 @@
+// Load security questions for profile page
+async function loadProfileSecurityQuestions() {
+    try {
+        const response = await fetch('/security-questions');
+        const data = await response.json();
+
+        if (data.questions) {
+            const question1Select = document.getElementById('profileSecurityQuestion1');
+            const question2Select = document.getElementById('profileSecurityQuestion2');
+            
+            if (question1Select && question2Select) {
+                question1Select.innerHTML = '<option value="">Select a security question</option>';
+                question2Select.innerHTML = '<option value="">Select a security question</option>';
+                
+                data.questions.forEach(function(question) {
+                    const option1 = document.createElement('option');
+                    option1.value = question;
+                    option1.textContent = question;
+                    question1Select.appendChild(option1);
+                    
+                    const option2 = document.createElement('option');
+                    option2.value = question;
+                    option2.textContent = question;
+                    question2Select.appendChild(option2);
+                });
+
+                // Ensure security questions are different
+                question1Select.addEventListener('change', function() {
+                    if (this.value === question2Select.value && this.value !== '') {
+                        alert('Security questions must be different. Please select a different question.');
+                        this.value = '';
+                    }
+                });
+                
+                question2Select.addEventListener('change', function() {
+                    if (this.value === question1Select.value && this.value !== '') {
+                        alert('Security questions must be different. Please select a different question.');
+                        this.value = '';
+                    }
+                });
+            }
+        }
+    } catch (error) {
+        console.error('Error loading security questions:', error);
+    }
+}
+
 if (window.location.pathname === '/profile') {
     document.addEventListener('DOMContentLoaded', function() {
         console.log('Profile page loaded');
         loadPastReservations(1);
         loadActiveReservations(1);
+        loadProfileSecurityQuestions();
     });
 }
 

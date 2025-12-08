@@ -17,32 +17,54 @@ function add(server, modules) {
   const errorFn = dbmodel.errorFn;
   const successFn = dbmodel.successFn;
 
+  // Security Constants
+  const MAX_LOGIN_ATTEMPTS = 5;
+  const LOCKOUT_DURATION_MS = 1000 * 60 * 30; // 30 minutes
+  const MIN_PASSWORD_AGE_MS = 1000 * 60 * 60 * 24; // 24 hours (1 day)
+  const MAX_PASSWORD_HISTORY = 10; // Keep last 10 passwords in history
+
+  // Security Questions - Sufficiently random to prevent common answers
+  const SECURITY_QUESTIONS = [
+    "What was the name of your first pet?",
+    "What was the name of the street you grew up on?",
+    "What was your mother's maiden name?",
+    "What was the make and model of your first car?",
+    "What was the name of your elementary school?",
+    "What city were you born in?",
+    "What was your childhood nickname?",
+    "What was the name of your favorite teacher in high school?",
+    "What was your favorite food as a child?",
+    "What was the name of your best friend in childhood?",
+    "What was your first job?",
+    "What was the name of the hospital where you were born?",
+    "What was your favorite subject in school?",
+    "What was the name of your first boss?",
+    "What was the model of your first computer?"
+  ];
+
   // Import logging functions
   const { logAuthenticationEvent, logValidationError } = require('../utils/logger');
 
   // login post request for user log-in, returns user object
-  server.post('/login-account', async function (req, resp) {  //async function for asynchronous operations
+  server.post('/login-account', async function (req, resp) {
     try {
-      //Creating a new instance can be made this way.
-      const searchQuery = { //searchQuery for username based log-in
+      const searchQuery = {
         username: req.body.username,
         password: req.body.password
       };
 
-      let user = null;  // user object for user information is default to null
-
-
-      user = await checkLoginDB(searchQuery); // wait for the function to finish before proceeding
+      // checkLoginDB now returns { user, lockoutInfo, lastLoginAttempt, lastLoginAttemptSuccess }
+      const result = await checkLoginDB(searchQuery, req); 
+      const { user, lockoutInfo, lastLoginAttempt, lastLoginAttemptSuccess } = result;
 
       let valid = false;
       if (user) {
         valid = true;
       }
 
-      // below is a placeholder
       if (valid) {
-
-        user = {
+        // Construct safe user object for session
+        const sessionUser = {
           _id: user._id,
           username: user.username,
           email: user.email,
@@ -52,38 +74,52 @@ function add(server, modules) {
           img_url: user.img_url,
           banner_url: user.banner_url,
           bio_msg: user.bio_msg
-        }
+        };
 
         // check if Remember Me is checked
         console.log('Remember Me: ' + req.body.remember);
         if (req.body.remember) {
           req.session.cookie.expires = 1000 * 60 * 60 * 24 * 14; // 2 weeks
         }
-        req.session.user = user; // session checkpoint, session start
+        req.session.user = sessionUser; // session checkpoint, session start
+        
+        // Store last login attempt info in session for display
+        if (lastLoginAttempt) {
+          req.session.lastLoginAttempt = lastLoginAttempt;
+          req.session.lastLoginAttemptSuccess = lastLoginAttemptSuccess;
+        }
+        
         // Log successful login
         await logAuthenticationEvent(
           'login_success',
-          user.username,
+          sessionUser.username,
           req,
           {
-            userId: user._id,
-            email: user.email
+            userId: sessionUser._id,
+            email: sessionUser.email
           }
         );
 
-        resp.redirect('/?login=success'); //redirect to home page with success message
+        // Redirect with last login attempt info if available
+        if (lastLoginAttempt) {
+          const lastAttemptDate = new Date(lastLoginAttempt);
+          const lastAttemptISO = lastAttemptDate.toISOString();
+          const lastAttemptSuccess = lastLoginAttemptSuccess ? 'true' : 'false';
+          resp.redirect(`/?login=success&lastAttempt=${encodeURIComponent(lastAttemptISO)}&lastSuccess=${lastAttemptSuccess}`);
+        } else {
+          resp.redirect('/?login=success');
+        }
 
       } else {
-        console.log('Login failed for user:', req.body.username);
-        await logAuthenticationEvent(
-          'login_failure',
-          req.body.username,
-          req,
-          {
-            failureReason: 'invalid_credentials'
-          }
-        );
-        resp.redirect('/?login=failed'); //redirect to home page with failure message
+        // Handle lockout case
+        if (lockoutInfo && lockoutInfo.isLocked) {
+          const remainingMinutes = lockoutInfo.remainingMinutes;
+          resp.redirect(`/?login=locked&minutes=${remainingMinutes}`);
+        } else {
+          // Regular login failure
+          console.log('Login failed for user:', req.body.username);
+          resp.redirect('/?login=failed');
+        }
       }
     } catch (error) {
       console.error('Error in POST /login-account:', error);
@@ -93,39 +129,39 @@ function add(server, modules) {
 
 
   // check-login post request for user log-in validation, returns validation boolean
-  server.post('/check-login', async function (req, resp) {  //async function for asynchronous operations
+  server.post('/check-login', async function (req, resp) {
     try {
-      //Creating a new instance can be made this way.
-      const searchQuery = { //searchQuery for username based log-in
+      const searchQuery = {
         username: req.body.username,
         password: req.body.password
       };
 
-      let valid = false;
+      // checkLoginDB now returns { user, lockoutInfo }
+      const result = await checkLoginDB(searchQuery, req);
+      const { user, lockoutInfo } = result;
 
-      let user = await checkLoginDB(searchQuery); // wait for the function to finish before proceeding
+      let valid = false;
+      let responseData = { valid: false };
 
       if (user != null) {
         console.log('Obtained Username: ' + user.username);
-      } else {
-        console.log('No User Found');
-
-        await logAuthenticationEvent(
-          'login_failure',
-          req.body.username,
-          req,
-          {
-            failureReason: 'invalid_credentials'
-          }
-        );
-      }
-
-
-      if (user) {
         valid = true;
+        responseData.valid = true;
+      } else {
+        console.log('No User Found or Access Denied');
+        
+        // Include lockout information in response
+        if (lockoutInfo && lockoutInfo.isLocked) {
+          responseData.locked = true;
+          responseData.remainingMinutes = lockoutInfo.remainingMinutes;
+          responseData.reason = `Account locked. Please try again in ${lockoutInfo.remainingMinutes} minute(s).`;
+        } else {
+          responseData.reason = 'Invalid Username or Password';
+        }
+        // Note: Specific failure logs (lockout vs invalid creds) are handled inside checkLoginDB
       }
 
-      resp.send({ valid: valid });
+      resp.send(responseData);
     } catch (error) {
       console.error('Error in POST /check-login:', error);
       resp.status(500).send({ valid: false, reason: 'An error occurred' });
@@ -133,12 +169,12 @@ function add(server, modules) {
   });
 
   async function refreshCredentials(username, email) {
-    const searchQuery = { //searchQuery for username based log-in
+    const searchQuery = {
       username: username,
       email: email
     };
 
-    let user = await userModel.findOne(searchQuery).lean(); // wait for the function to finish before proceeding
+    let user = await userModel.findOne(searchQuery).lean();
 
     if (user != null) {
       console.log('Obtained Username: ' + user.username);
@@ -149,7 +185,7 @@ function add(server, modules) {
     return user;
   }
 
-  server.post('/obtain-credentials', async function (req, resp) {  //async function for asynchronous operations
+  server.post('/obtain-credentials', async function (req, resp) {
     try {
       let user = req.session.user;
 
@@ -164,7 +200,7 @@ function add(server, modules) {
       }
 
       console.log("Obtaining credentials...");
-      console.log("User: " + JSON.stringify(user));
+      // console.log("User: " + JSON.stringify(user));
 
       if (user) {
         user = {
@@ -177,9 +213,6 @@ function add(server, modules) {
           banner_url: user.banner_url,
           bio_msg: user.bio_msg
         }
-      }
-
-      if (user) {
         console.log('Obtained Username: ' + user.username);
       } else {
         console.log('No User Found');
@@ -192,14 +225,12 @@ function add(server, modules) {
     }
   });
 
-  server.post('/log-out', async function (req, resp) {  // ← Change to async
+  server.post('/log-out', async function (req, resp) {
     try {
       console.log('Logging out...');
       const username = req.session?.user?.username || 'unknown';
       const userId = req.session?.user?._id || null;
       const email = req.session?.user?.email || null;
-
-      console.log('Session: ' + req.session.user);
 
       // Log logout event before destroying session  
       await logAuthenticationEvent(
@@ -221,83 +252,209 @@ function add(server, modules) {
     }
   });
 
-  async function checkLoginDB(searchQuery) { //async function for asynchronous operations
+  // ---------------------------------------------------------------------------
+  // SECURITY HELPERS: LOCKOUT LOGIC
+  // ---------------------------------------------------------------------------
 
+  async function resetFailedAttempts(user) {
+    try {
+      if (user.failedLoginAttempts > 0 || user.lockUntil) {
+        await userModel.updateOne(
+          { _id: user._id },
+          {
+            $set: { failedLoginAttempts: 0 },
+            $unset: { lockUntil: "" }
+          }
+        );
+        console.log(`Reset failed attempts for user: ${user.username}`);
+      }
+    } catch (error) {
+      console.error('Error resetting failed attempts:', error);
+    }
+  }
+
+  async function incrementFailedAttempts(user, req) {
+    try {
+      const newAttempts = (user.failedLoginAttempts || 0) + 1;
+      let update = { $set: { failedLoginAttempts: newAttempts } };
+      let reason = 'invalid_credentials';
+      let lockExpires = undefined;
+
+      // Check if attempts exceeded limit
+      if (newAttempts >= MAX_LOGIN_ATTEMPTS) {
+        const lockUntil = new Date(Date.now() + LOCKOUT_DURATION_MS);
+        update.$set.lockUntil = lockUntil;
+        reason = 'account_locked_out';
+        lockExpires = lockUntil.toISOString();
+        console.log(`Locking user ${user.username} until ${lockUntil.toISOString()}`);
+      }
+
+      await userModel.updateOne({ _id: user._id }, update);
+      console.log(`Failed login attempt #${newAttempts} for user: ${user.username}`);
+
+      // Log the failure with the new count
+      await logAuthenticationEvent(
+        'login_failure',
+        user.username,
+        req,
+        {
+          failureReason: reason,
+          attempt: newAttempts,
+          lockExpires: lockExpires
+        }
+      );
+    } catch (error) {
+      console.error('Error incrementing failed attempts:', error);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // MAIN LOGIN CHECK FUNCTION
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Check login credentials and return result with lockout information
+   * @param {Object} searchQuery - Object with username and password
+   * @param {Object} req - Express request object
+   * @returns {Object} - { user: userDoc|null, lockoutInfo: { isLocked: boolean, remainingMinutes: number|null, lockUntil: Date|null } }
+   */
+  async function checkLoginDB(searchQuery, req) { 
     console.log('Checking login credentials...');
 
-    // Check if searchQuery is an object
     if (typeof searchQuery !== 'object' || searchQuery === null) {
       throw new Error('searchQuery must be an object');
     }
-
-    // Check if searchQuery has a 'username' property
-    if (!searchQuery.hasOwnProperty('username')) {
-      throw new Error('searchQuery must have a username property');
+    if (!searchQuery.hasOwnProperty('username') || !searchQuery.hasOwnProperty('password')) {
+      throw new Error('searchQuery must have username and password properties');
     }
 
-    // Check if searchQuery has a 'password' property
-    if (!searchQuery.hasOwnProperty('password')) {
-      throw new Error('searchQuery must have a password property');
+    // Step 1: Find user by username OR email
+    let findUserQuery = {
+        $or: [
+            { username: searchQuery.username }, 
+            { email: searchQuery.username }
+        ]
+    };
+
+    // We use findOne to get the user document (including password, failedAttempts, lockUntil)
+    let userDoc = await userModel.findOne(findUserQuery).lean();
+
+    // Case A: User not found
+    if (!userDoc) {
+        await logAuthenticationEvent(
+          'login_failure',
+          searchQuery.username,
+          req,
+          { failureReason: 'user_not_found' }
+        );
+        return { user: null, lockoutInfo: { isLocked: false, remainingMinutes: null, lockUntil: null }, lastLoginAttempt: null };
     }
 
-    let user;
-    let username = await checkLoginUsername(searchQuery); // wait for the function to finish before proceeding
-    let email = await checkLoginEmail(searchQuery); // wait for the function to finish before proceeding
+    // Track login attempt (will be updated based on success/failure)
+    const loginAttemptTime = new Date();
 
-    console.log('Wtihtin username User Credentials: ' + JSON.stringify(username));
-    console.log('Wtihtin email User Credentials: ' + JSON.stringify(email));
+    // Case B: Check for active lockout
+    const now = new Date();
+    if (userDoc.lockUntil && userDoc.lockUntil > now) {
+        const remainingTimeMs = userDoc.lockUntil - now;
+        const remainingMinutes = Math.ceil(remainingTimeMs / 60000); // Minutes
+        console.log(`User ${userDoc.username} is locked out. Remaining: ${remainingMinutes} mins.`);
+        
+        // Track failed login attempt
+        await userModel.updateOne(
+          { _id: userDoc._id },
+          { 
+            $set: { 
+              lastLoginAttempt: loginAttemptTime,
+              lastLoginAttemptSuccess: false
+            }
+          }
+        );
+        
+        await logAuthenticationEvent(
+          'login_failure',
+          userDoc.username,
+          req,
+          {
+            failureReason: 'account_locked',
+            lockExpires: userDoc.lockUntil.toISOString()
+          }
+        );
+        return { 
+          user: null, 
+          lockoutInfo: { 
+            isLocked: true, 
+            remainingMinutes: remainingMinutes, 
+            lockUntil: userDoc.lockUntil 
+          },
+          lastLoginAttempt: null
+        };
+    }
 
-    if (username != null) {  // check if username based log-in is successful
-      user = username;
-    } else if (email != null) { // check if email based log-in is successful
-      user = email;
+    // Case C: Validate password
+    const match = await bcrypt.compare(searchQuery.password, userDoc.password);
+
+    if (match) {
+        // Login SUCCESS
+        await resetFailedAttempts(userDoc);
+        
+        // Get last login attempt info before updating
+        const lastLoginAttempt = userDoc.lastLoginAttempt;
+        const lastLoginAttemptSuccess = userDoc.lastLoginAttemptSuccess;
+        
+        // Update last login attempt to current successful login
+        await userModel.updateOne(
+          { _id: userDoc._id },
+          { 
+            $set: { 
+              lastLoginAttempt: loginAttemptTime,
+              lastLoginAttemptSuccess: true
+            }
+          }
+        );
+        
+        return { 
+          user: userDoc, 
+          lockoutInfo: { isLocked: false, remainingMinutes: null, lockUntil: null },
+          lastLoginAttempt: lastLoginAttempt,
+          lastLoginAttemptSuccess: lastLoginAttemptSuccess
+        };
     } else {
-      user = null;
+        // Login FAILURE (Invalid Password)
+        await incrementFailedAttempts(userDoc, req);
+        
+        // Track failed login attempt
+        await userModel.updateOne(
+          { _id: userDoc._id },
+          { 
+            $set: { 
+              lastLoginAttempt: loginAttemptTime,
+              lastLoginAttemptSuccess: false
+            }
+          }
+        );
+        
+        // Check if account was just locked
+        const updatedUser = await userModel.findOne(findUserQuery).lean();
+        let lockoutInfo = { isLocked: false, remainingMinutes: null, lockUntil: null };
+        
+        if (updatedUser && updatedUser.lockUntil && updatedUser.lockUntil > now) {
+          const remainingTimeMs = updatedUser.lockUntil - now;
+          const remainingMinutes = Math.ceil(remainingTimeMs / 60000);
+          lockoutInfo = {
+            isLocked: true,
+            remainingMinutes: remainingMinutes,
+            lockUntil: updatedUser.lockUntil
+          };
+        }
+        
+        return { user: null, lockoutInfo: lockoutInfo, lastLoginAttempt: null };
     }
-
-    // return {user_username: await checkLoginUsername(searchQuery), user_email: await checkLoginEmail(searchQuery)};
-    return user;
   }
 
-  async function checkLoginUsername(searchQuery) {
-    let user = null;
-
-    console.log('Checking Credentials: Username');
-
-    // Search for user with the provided username
-    await userModel.findOne({ username: searchQuery.username }).lean().then(async function (user_data) {
-      if (user_data != null) {
-        // Compare the provided password with the hashed password in the database
-        const match = await bcrypt.compare(searchQuery.password, user_data.password);
-        if (match) {
-          // If the passwords match, assign the user data to `user`
-          user = user_data;
-        }
-      }
-    }).catch(errorFn);
-
-    return user;
-  }
-
-  async function checkLoginEmail(searchQuery) {
-    let user = null;
-
-    console.log('Checking Credentials: Email');
-    // Search for user with the provided email
-    await userModel.findOne({ email: searchQuery.username }).lean().then(async function (user_data) {
-      if (user_data != null) {
-        // Compare the provided password with the hashed password in the database
-        const match = await bcrypt.compare(searchQuery.password, user_data.password);
-        if (match) {
-          // If the passwords match, assign the user data to `user`
-          user = user_data;
-        }
-      }
-    }).catch(errorFn);
-
-    return user;
-  }
-
+  // ---------------------------------------------------------------------------
+  // ACCOUNT CREATION & MANAGEMENT
+  // ---------------------------------------------------------------------------
 
   async function createUserDB(data) {
     let username = data.username;
@@ -306,6 +463,10 @@ function add(server, modules) {
     let display = data.display;
     let is_manager = data.is_manager;
     let is_admin = data.is_admin || false;
+    let securityQuestion1 = data.securityQuestion1;
+    let securityAnswer1 = data.securityAnswer1;
+    let securityQuestion2 = data.securityQuestion2;
+    let securityAnswer2 = data.securityAnswer2;
     let reason = "Account creation error";
 
     // check if username already exists
@@ -321,9 +482,37 @@ function add(server, modules) {
       return "Email already exists";
     }
 
+    // Validate security questions
+    if (!securityQuestion1 || !securityAnswer1 || !securityQuestion2 || !securityAnswer2) {
+      return "Security questions and answers are required";
+    }
+
+    if (securityQuestion1 === securityQuestion2) {
+      return "Security questions must be different";
+    }
+
+    if (!SECURITY_QUESTIONS.includes(securityQuestion1) || !SECURITY_QUESTIONS.includes(securityQuestion2)) {
+      return "Invalid security question selected";
+    }
+
     // hash the password
     let encrypted_pass = await new Promise((resolve, reject) => {
       bcrypt.hash(password, saltRounds, function (err, hash) {
+        if (err) reject(err);
+        else resolve(hash);
+      });
+    });
+
+    // hash security answers
+    let encrypted_answer1 = await new Promise((resolve, reject) => {
+      bcrypt.hash(securityAnswer1.trim().toLowerCase(), saltRounds, function (err, hash) {
+        if (err) reject(err);
+        else resolve(hash);
+      });
+    });
+
+    let encrypted_answer2 = await new Promise((resolve, reject) => {
+      bcrypt.hash(securityAnswer2.trim().toLowerCase(), saltRounds, function (err, hash) {
         if (err) reject(err);
         else resolve(hash);
       });
@@ -336,7 +525,14 @@ function add(server, modules) {
       display: display,
       password: encrypted_pass,
       is_manager: is_manager,
-      is_admin: is_admin
+      is_admin: is_admin,
+      failedLoginAttempts: 0, // Initialize attempt counter
+      securityQuestion1: securityQuestion1,
+      securityAnswer1: encrypted_answer1,
+      securityQuestion2: securityQuestion2,
+      securityAnswer2: encrypted_answer2,
+      passwordHistory: [], // Initialize empty password history
+      lastPasswordChange: new Date() // Set initial password change date
     });
 
     try {
@@ -349,70 +545,9 @@ function add(server, modules) {
     return reason;
   }
 
-  //test (not used)
-  async function createdUserDB(data) {
-    let username = data.username;
-    let email = data.email;
-    let display = data.display;
-    let password = data.password;
-    let is_manager = data.is_manager;
-    let reason = "Account creation error";
-
-    // check if username already exists
-    await userModel.findOne({ username: username }).lean().then(async function (user_data) {
-      if (user_data != null) {
-        console.log('Create Account------Username already exists');
-        reason = "Username already exists";
-      } else {
-        // check if email already exists
-
-        await userModel.findOne({ email: email }).lean().then(async function (user_data) {
-          if (user_data != null) {
-            reason = "Email already exists";
-          } else {
-
-
-            let encrypted_pass = "";
-
-            await bcrypt.hash(password, saltRounds, async function (err, hash) {
-              encrypted_pass = hash;
-              console.log("Password: " + password);
-              console.log("Encrypted pass: " + encrypted_pass);
-
-              // create new user
-              let newUser = new userModel({
-                username: username,
-                email: email,
-                display: display,
-                password: encrypted_pass,
-                is_manager: is_manager
-              });
-
-              console.log('New User: ' + newUser);
-
-              await newUser.save().catch(errorFn);
-              reason = null;
-            });
-          }
-        }).catch(errorFn);
-      }
-    }).catch(errorFn);
-
-    return reason;
-  }// not used
-
-  /* let data = {
-    username: username,
-    email: email,
-    display: displayname,
-    password: password,
-    confirmPassword: confirmPassword,
-    is_manager: is_manager
-  }; */
   // check creation of new account
-  server.post('/create-account', async function (req, resp) {  //async function for asynchronous operations
+  server.post('/create-account', async function (req, resp) { 
     try {
-      // trim whitespaces in every element in the data object
       let data = req.body;
       data = {
         username: data.username.trim(),
@@ -420,21 +555,32 @@ function add(server, modules) {
         display: data.display.trim(),
         password: data.password.trim(),
         confirmPassword: data.confirmPassword.trim(),
-        is_manager: data.is_manager
+        is_manager: data.is_manager,
+        securityQuestion1: data.securityQuestion1,
+        securityAnswer1: data.securityAnswer1 ? data.securityAnswer1.trim() : '',
+        securityQuestion2: data.securityQuestion2,
+        securityAnswer2: data.securityAnswer2 ? data.securityAnswer2.trim() : ''
       }
 
-      let reason = validateCreateUserDB(data);
+      let reason = validateCreateUserDB(data, req);
       console.log('create-account Reason: ' + reason);
       if (!reason) {
-        reason = await createUserDB(data); // wait for the function to finish before proceeding
+        reason = await createUserDB(data);
         console.log('create-account Reason: ' + reason);
         if (!reason) {
           resp.send({ valid: true, reason: "Account creation successful" });
         } else {
+          // Log database-level validation errors
+          if (reason.includes('already exists')) {
+            if (reason.includes('Username')) {
+              logValidationError(req, 'username', 'uniqueness', 'Username already exists', data.username);
+            } else if (reason.includes('Email')) {
+              logValidationError(req, 'email', 'uniqueness', 'Email already exists', data.email);
+            }
+          }
           resp.send({ valid: false, reason: "Error: " + reason });
         }
       } else {
-
         resp.send({ valid: false, reason: "Error: " + reason });
       }
     } catch (error) {
@@ -448,7 +594,6 @@ function add(server, modules) {
     try {
       console.log('Creating admin/manager account...');
 
-      // trim whitespaces in every element in the data object
       let data = req.body;
       data = {
         username: data.username.trim(),
@@ -457,17 +602,29 @@ function add(server, modules) {
         password: data.password.trim(),
         confirmPassword: data.confirmPassword.trim(),
         is_manager: data.is_manager || false,
-        is_admin: data.is_admin || false
+        is_admin: data.is_admin || false,
+        securityQuestion1: data.securityQuestion1,
+        securityAnswer1: data.securityAnswer1 ? data.securityAnswer1.trim() : '',
+        securityQuestion2: data.securityQuestion2,
+        securityAnswer2: data.securityAnswer2 ? data.securityAnswer2.trim() : ''
       }
 
-      let reason = validateCreateUserDB(data);
+      let reason = validateCreateUserDB(data, req);
       console.log('create-admin-account Reason: ' + reason);
       if (!reason) {
-        reason = await createUserDB(data); // wait for the function to finish before proceeding
+        reason = await createUserDB(data); 
         console.log('create-admin-account Reason: ' + reason);
         if (!reason) {
           resp.send({ valid: true, reason: "Account created successfully" });
         } else {
+          // Log database-level validation errors
+          if (reason.includes('already exists')) {
+            if (reason.includes('Username')) {
+              logValidationError(req, 'username', 'uniqueness', 'Username already exists', data.username);
+            } else if (reason.includes('Email')) {
+              logValidationError(req, 'email', 'uniqueness', 'Email already exists', data.email);
+            }
+          }
           resp.send({ valid: false, reason: "Error: " + reason });
         }
       } else {
@@ -479,43 +636,115 @@ function add(server, modules) {
     }
   });
 
-  // returns a string to validate if there is an error in account creation
-  function validateCreateUserDB(data) {
+  function validateCreateUserDB(data, req) {
     let username = data.username;
     let email = data.email;
     let password = data.password;
     let confirmPassword = data.confirmPassword;
+    let securityQuestion1 = data.securityQuestion1;
+    let securityAnswer1 = data.securityAnswer1;
+    let securityQuestion2 = data.securityQuestion2;
+    let securityAnswer2 = data.securityAnswer2;
 
-    // Validate form values
+    // Required field validation
     if (username == "" || email == "" || password == "" || confirmPassword == "") {
+      const missingFields = [];
+      if (username == "") missingFields.push('username');
+      if (email == "") missingFields.push('email');
+      if (password == "") missingFields.push('password');
+      if (confirmPassword == "") missingFields.push('confirmPassword');
+      
+      if (req) {
+        missingFields.forEach(field => {
+          logValidationError(req, field, 'required', `Field ${field} is required`, data[field] || '');
+        });
+      }
       return "All fields must be filled out";
     }
 
-    // Username validation
+    // Security questions validation
+    if (!securityQuestion1 || !securityAnswer1 || !securityQuestion2 || !securityAnswer2) {
+      const missingFields = [];
+      if (!securityQuestion1) missingFields.push('securityQuestion1');
+      if (!securityAnswer1) missingFields.push('securityAnswer1');
+      if (!securityQuestion2) missingFields.push('securityQuestion2');
+      if (!securityAnswer2) missingFields.push('securityAnswer2');
+      
+      if (req) {
+        missingFields.forEach(field => {
+          logValidationError(req, field, 'required', `Security question/answer ${field} is required`, '');
+        });
+      }
+      return "Security questions and answers are required";
+    }
+
+    // Username format validation
     let usernameRegex = /^[a-zA-Z_][a-zA-Z0-9_]{1,64}$/;
     if (!usernameRegex.test(username)) {
+      if (req) {
+        logValidationError(req, 'username', 'format', 'Username must only contain letters, numbers, and underscores, and must start with a letter or underscore. Maximum length is 64 characters.', username);
+      }
       return "Username must only contain letters, numbers, and underscores, and must start with a letter or underscore. Maximum length is 64 characters.";
     }
 
-    // Email validation
+    // Email format validation
     let emailRegex = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
     if (!emailRegex.test(email)) {
+      if (req) {
+        logValidationError(req, 'email', 'format', 'Invalid email format', email);
+      }
       return "Invalid email format";
     }
 
+    // Password match validation
     if (password != confirmPassword) {
+      if (req) {
+        logValidationError(req, 'confirmPassword', 'match', 'Passwords do not match', '[REDACTED]');
+      }
       return "Passwords do not match";
     }
 
-    // Password validation
+    // Password format validation
     let passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,64}$/;
     if (!passwordRegex.test(password)) {
+      if (req) {
+        // Check specific password requirements
+        let errorDetails = [];
+        if (password.length < 8) errorDetails.push('too short (minimum 8 characters)');
+        if (password.length > 64) errorDetails.push('too long (maximum 64 characters)');
+        if (!/[a-z]/.test(password)) errorDetails.push('missing lowercase letter');
+        if (!/[A-Z]/.test(password)) errorDetails.push('missing uppercase letter');
+        if (!/\d/.test(password)) errorDetails.push('missing numeric character');
+        if (!/[@$!%*?&]/.test(password)) errorDetails.push('missing special character');
+        if (!/^[A-Za-z\d@$!%*?&]+$/.test(password)) errorDetails.push('contains invalid characters');
+        
+        logValidationError(req, 'password', 'format', `Password validation failed: ${errorDetails.join(', ')}`, '[REDACTED]');
+      }
       return "Password must contain at least 8 characters, 1 uppercase letter, 1 lowercase letter, 1 numeric, and 1 special character. Maximum length is 64 characters.";
-
     }
 
-    // If all validation passes, return null to allow the form to continue submitting
-    return null;  // reason
+    // Security questions uniqueness validation
+    if (securityQuestion1 === securityQuestion2) {
+      if (req) {
+        logValidationError(req, 'securityQuestion2', 'uniqueness', 'Security questions must be different', securityQuestion2);
+      }
+      return "Security questions must be different";
+    }
+
+    // Security answer length validation
+    if (securityAnswer1.length < 2 || securityAnswer2.length < 2) {
+      if (req) {
+        if (securityAnswer1.length < 2) {
+          logValidationError(req, 'securityAnswer1', 'length', `Security answer too short (${securityAnswer1.length} characters, minimum 2 required)`, '[REDACTED]');
+        }
+        if (securityAnswer2.length < 2) {
+          logValidationError(req, 'securityAnswer2', 'length', `Security answer too short (${securityAnswer2.length} characters, minimum 2 required)`, '[REDACTED]');
+        }
+      }
+      return "Security answers must be at least 2 characters long";
+    }
+
+    return null; 
   }
 
   //delete-account from profile
@@ -523,24 +752,20 @@ function add(server, modules) {
     try {
       let valid = false;
       if (req.session.user.username == req.body.username) {
-        //Creating a new instance can be made this way.
-        const searchQuery = { //searchQuery for username based log-in
+        const searchQuery = { 
           username: req.body.username,
           password: req.body.password
         };
 
-        let user = null;  // user object for user information is default to null
-
-
-        user = await checkLoginDB(searchQuery); // wait for the function to finish before proceeding
-
+        // checkLoginDB now returns { user, lockoutInfo }
+        const result = await checkLoginDB(searchQuery, req);
+        const { user } = result;
 
         if (user) {
           valid = true;
         }
 
-
-        if (valid) {  // if not null, delete the account
+        if (valid) {
           req.session.destroy(function (err) {
             deleteAccountDB(user);
             deleteActiveReservations(user);
@@ -573,23 +798,6 @@ function add(server, modules) {
     }
   });
 
-  async function findusername(user_username) { //async function for asynchronous operations
-    userModel.findOne({
-      $or: [
-        { email: user_username },
-        { username: user_username }
-      ]
-    }).lean().then(function (user_data) {
-
-      if (user_data != null) {
-        console.log('Obtained Username: ' + user_data.username);
-      } else {
-        console.log('No User Found');
-      }
-      return user_data;
-    });
-  }
-
   server.post('/delete-account-search', async function (req, resp) {
     try {
       let searchQuery = {
@@ -605,7 +813,6 @@ function add(server, modules) {
           return;
         }
 
-        //if account in session is the same as the account to be deleted, destroy the session
         if (req.session.user.username == user.username) {
           req.session.destroy(function (err) {
             deleteAccountDB(user);
@@ -618,8 +825,6 @@ function add(server, modules) {
             });
           });
         }
-
-        //if account in session is not the same as the account to be deleted, delete the account without destroying the session
         else {
           deleteAccountDB(user);
           deleteActiveReservations(user);
@@ -634,8 +839,6 @@ function add(server, modules) {
   });
 
   function deleteAccountDB(user) {
-    // delete user account from database
-    // by making all fields null aside from _id and is_manager
     const user_id = user._id;
     userModel.findOneAndUpdate(
       { _id: user_id },
@@ -648,51 +851,15 @@ function add(server, modules) {
           password: null,
           img_url: null,
           banner_url: null,
-          bio_msg: null
+          bio_msg: null,
+          failedLoginAttempts: 0,
+          lockUntil: null
         }
       }
     ).catch(errorFn);
   }
 
   function deleteActiveReservations(user) {
-    /* 
-    through all tiers
-  
-    User Assigned Reservations (parameters needed):
-    find
-    - assigned_to = user.username
-    - email = user.email
-    - taken = true
-    - cancelled_by = null
-  
-    Then filter by date is greater than datetime now using parameters:
-    - year
-    - month
-    - day
-    - time_start (hour, minute)
-  
-    User Assigned Reservations Edit
-    - cancelled_by = user._id;
-  
-    Recreate the slots (paramters needed): From User Assigned Reservations
-    - seats
-    - time_start (time_end)
-    - month
-    - day
-    - year
-  
-    seats: seat,
-    reservation_id: null, //objectID type
-    cancelled_by: null,
-    time_start: time_start,
-    time_end: endTime,
-    assigned_to: null,
-    email: null,
-    taken: false,
-    month: month,
-    day: day,
-    year: year
-    }; */
     let setDate = false;
     let dateYear = 2024;
     let dateMonth = 3;
@@ -713,7 +880,6 @@ function add(server, modules) {
     const email = user.email;
 
     for (let i = 1; i <= 3; i++) {
-      // Get tier model for the respective tier collection
       let tierModel;
       switch (i) {
         case 1: tierModel = tier1_schedModel; break;
@@ -721,14 +887,12 @@ function add(server, modules) {
         case 3: tierModel = tier3_schedModel; break;
       }
 
-      // step 1: get all reservations slots made by the user
       tierModel.find({
         assigned_to: name,
         email: email,
         taken: true,
         cancelled_by: null
       }).lean().then(async function (reservations) {
-        // step 2: filter the reservations to only include those that are in the future
         let now = getCurrentDateTime();
         let futureReservations = reservations.filter(reservation => {
           let year = reservation.year;
@@ -739,7 +903,6 @@ function add(server, modules) {
           return date > now;
         });
 
-        // step 3: cancel the future reservations
         for (let i = 0; i < futureReservations.length; i++) {
           let reservation = futureReservations[i];
           let updateQuery = {
@@ -758,15 +921,13 @@ function add(server, modules) {
             }
           };
 
-          // cancel the reservation
           await tierModel.updateOne(updateQuery, updateValues).then(function (reservation) {
             console.log('Reservation cancelled successfully');
           }).catch(errorFn);
 
-          // step 4: create new documents for the cancelled slots
           let newReserveInstance = {
             seats: reservation.seats,
-            reservation_id: null, //objectID type
+            reservation_id: null,
             cancelled_by: null,
             time_start: reservation.time_start,
             time_end: reservation.time_end,
@@ -786,19 +947,76 @@ function add(server, modules) {
     }
   }
 
+  // Helper function to check if password is in history
+  async function isPasswordInHistory(newPassword, passwordHistory) {
+    if (!passwordHistory || passwordHistory.length === 0) {
+      return false;
+    }
 
+    for (const oldHash of passwordHistory) {
+      const match = await bcrypt.compare(newPassword, oldHash);
+      if (match) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Helper function to check if password is old enough to change
+  function canChangePassword(lastPasswordChange) {
+    if (!lastPasswordChange) {
+      // If no lastPasswordChange date, allow change (for existing users without this field)
+      return true;
+    }
+
+    const now = new Date();
+    const timeSinceChange = now - new Date(lastPasswordChange);
+    return timeSinceChange >= MIN_PASSWORD_AGE_MS;
+  }
+
+  // Change password endpoint - requires re-authentication (current password)
+  // This is a critical operation, so user must re-enter their current password
   server.post('/change-password', async function (req, resp) {
     console.log('Changing password...');
+
+    // Re-authentication: User must provide current password for this critical operation
+    if (!req.session || !req.session.user) {
+      logValidationError(req, 'session', 'authentication', 'User not authenticated for password change', null);
+      return resp.send({ valid: false, reason: "You must be logged in to change your password." });
+    }
 
     const username = req.session.user.username;
     const { currentPassword, newPassword, confirmNewPassword } = req.body;
 
+    // Re-authentication check: current password is required
+    if (!currentPassword) {
+      logValidationError(req, 'currentPassword', 'required', 'Current password is required for re-authentication', null);
+      return resp.send({ valid: false, reason: "Current password is required for re-authentication." });
+    }
+
+    if (!newPassword || !confirmNewPassword) {
+      if (!newPassword) logValidationError(req, 'newPassword', 'required', 'New password is required', null);
+      if (!confirmNewPassword) logValidationError(req, 'confirmNewPassword', 'required', 'Confirm password is required', null);
+      return resp.send({ valid: false, reason: "New password and confirmation are required." });
+    }
+
     if (newPassword !== confirmNewPassword) {
+      logValidationError(req, 'confirmNewPassword', 'match', 'New passwords do not match', '[REDACTED]');
       return resp.send({ valid: false, reason: "New passwords do not match." });
     }
 
     const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
     if (!passwordRegex.test(newPassword)) {
+      // Check specific password requirements
+      let errorDetails = [];
+      if (newPassword.length < 8) errorDetails.push('too short (minimum 8 characters)');
+      if (!/[a-z]/.test(newPassword)) errorDetails.push('missing lowercase letter');
+      if (!/[A-Z]/.test(newPassword)) errorDetails.push('missing uppercase letter');
+      if (!/\d/.test(newPassword)) errorDetails.push('missing numeric character');
+      if (!/[@$!%*?&]/.test(newPassword)) errorDetails.push('missing special character');
+      if (!/^[A-Za-z\d@$!%*?&]+$/.test(newPassword)) errorDetails.push('contains invalid characters');
+      
+      logValidationError(req, 'newPassword', 'format', `Password validation failed: ${errorDetails.join(', ')}`, '[REDACTED]');
       return resp.send({
         valid: false,
         reason: "Password must contain at least 8 characters, 1 uppercase letter, 1 lowercase letter, 1 numeric, and 1 special character."
@@ -813,15 +1031,56 @@ function add(server, modules) {
         return resp.send({ valid: false, reason: "User not found." });
       }
 
+      // Check if password is old enough to change
+      if (!canChangePassword(user.lastPasswordChange)) {
+        const lastChange = new Date(user.lastPasswordChange);
+        const nextChangeDate = new Date(lastChange.getTime() + MIN_PASSWORD_AGE_MS);
+        const hoursRemaining = Math.ceil((nextChangeDate - new Date()) / (1000 * 60 * 60));
+        logValidationError(req, 'password', 'age', `Password change attempted too soon. Password must be at least 1 day old. ${hoursRemaining} hour(s) remaining.`, '[REDACTED]');
+        return resp.send({ 
+          valid: false, 
+          reason: `Password must be at least 1 day old before it can be changed. You can change your password in approximately ${hoursRemaining} hour(s).` 
+        });
+      }
+
       const match = await bcrypt.compare(currentPassword, user.password);
       if (!match) {
         console.log('Current password is incorrect.');
+        logValidationError(req, 'currentPassword', 'authentication', 'Current password is incorrect for password change', '[REDACTED]');
         return resp.send({ valid: false, reason: "Current password is incorrect." });
       }
 
+      // Check if new password matches current password
+      if (await bcrypt.compare(newPassword, user.password)) {
+        logValidationError(req, 'newPassword', 'uniqueness', 'New password must be different from current password', '[REDACTED]');
+        return resp.send({ valid: false, reason: "New password must be different from your current password." });
+      }
+
+      // Check if new password is in history
+      const passwordHistory = user.passwordHistory || [];
+      if (await isPasswordInHistory(newPassword, passwordHistory)) {
+        logValidationError(req, 'newPassword', 'reuse', 'Attempted to reuse a previous password', '[REDACTED]');
+        return resp.send({ valid: false, reason: "You cannot reuse a previous password. Please choose a different password." });
+      }
+
+      // Hash new password
       const hashedNewPassword = await bcrypt.hash(newPassword, saltRounds);
 
-      await userModel.updateOne({ username: username }, { $set: { password: hashedNewPassword } });
+      // Update password, add old password to history, and update lastPasswordChange
+      const updateData = {
+        $set: { 
+          password: hashedNewPassword,
+          lastPasswordChange: new Date()
+        },
+        $push: { passwordHistory: user.password }
+      };
+
+      // Limit password history size
+      if (passwordHistory.length >= MAX_PASSWORD_HISTORY) {
+        updateData.$pop = { passwordHistory: -1 }; // Remove oldest password
+      }
+
+      await userModel.updateOne({ username: username }, updateData);
 
       console.log('Password updated successfully for user:', username);
       resp.send({ valid: true, reason: "Password changed successfully." });
@@ -832,10 +1091,186 @@ function add(server, modules) {
     }
   });
 
-  // post request for toggle-role
+  // ---------------------------------------------------------------------------
+  // FORGOT PASSWORD & SECURITY QUESTIONS
+  // ---------------------------------------------------------------------------
+
+  // Get security questions for a user (for forgot password)
+  server.post('/forgot-password', async function (req, resp) {
+    try {
+      const { username } = req.body;
+
+      if (!username || username.trim() === '') {
+        return resp.send({ valid: false, reason: "Username or email is required" });
+      }
+
+      // Find user by username or email
+      const findUserQuery = {
+        $or: [
+          { username: username.trim() },
+          { email: username.trim() }
+        ]
+      };
+
+      const user = await userModel.findOne(findUserQuery).select('username email securityQuestion1 securityQuestion2').lean();
+
+      if (!user) {
+        // Don't reveal if user exists or not for security
+        return resp.send({ 
+          valid: false, 
+          reason: "If an account exists with that username or email, security questions will be displayed." 
+        });
+      }
+
+      // Return security questions (but not answers)
+      resp.send({
+        valid: true,
+        username: user.username,
+        email: user.email,
+        securityQuestion1: user.securityQuestion1,
+        securityQuestion2: user.securityQuestion2
+      });
+
+    } catch (error) {
+      console.error('Error in POST /forgot-password:', error);
+      resp.status(500).send({ valid: false, reason: 'An error occurred' });
+    }
+  });
+
+  // Verify security answers and reset password
+  server.post('/reset-password', async function (req, resp) {
+    try {
+      const { username, securityAnswer1, securityAnswer2, newPassword, confirmNewPassword } = req.body;
+
+      // Required field validation
+      if (!username || !securityAnswer1 || !securityAnswer2 || !newPassword || !confirmNewPassword) {
+        const missingFields = [];
+        if (!username) missingFields.push('username');
+        if (!securityAnswer1) missingFields.push('securityAnswer1');
+        if (!securityAnswer2) missingFields.push('securityAnswer2');
+        if (!newPassword) missingFields.push('newPassword');
+        if (!confirmNewPassword) missingFields.push('confirmNewPassword');
+        
+        missingFields.forEach(field => {
+          logValidationError(req, field, 'required', `Field ${field} is required for password reset`, field.includes('Password') ? '[REDACTED]' : (req.body[field] || ''));
+        });
+        return resp.send({ valid: false, reason: "All fields are required" });
+      }
+
+      if (newPassword !== confirmNewPassword) {
+        logValidationError(req, 'confirmNewPassword', 'match', 'New passwords do not match', '[REDACTED]');
+        return resp.send({ valid: false, reason: "New passwords do not match" });
+      }
+
+      const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,64}$/;
+      if (!passwordRegex.test(newPassword)) {
+        // Check specific password requirements
+        let errorDetails = [];
+        if (newPassword.length < 8) errorDetails.push('too short (minimum 8 characters)');
+        if (newPassword.length > 64) errorDetails.push('too long (maximum 64 characters)');
+        if (!/[a-z]/.test(newPassword)) errorDetails.push('missing lowercase letter');
+        if (!/[A-Z]/.test(newPassword)) errorDetails.push('missing uppercase letter');
+        if (!/\d/.test(newPassword)) errorDetails.push('missing numeric character');
+        if (!/[@$!%*?&]/.test(newPassword)) errorDetails.push('missing special character');
+        if (!/^[A-Za-z\d@$!%*?&]+$/.test(newPassword)) errorDetails.push('contains invalid characters');
+        
+        logValidationError(req, 'newPassword', 'format', `Password validation failed: ${errorDetails.join(', ')}`, '[REDACTED]');
+        return resp.send({
+          valid: false,
+          reason: "Password must contain at least 8 characters, 1 uppercase letter, 1 lowercase letter, 1 numeric, and 1 special character. Maximum length is 64 characters."
+        });
+      }
+
+      // Find user by username or email
+      const findUserQuery = {
+        $or: [
+          { username: username.trim() },
+          { email: username.trim() }
+        ]
+      };
+
+      const user = await userModel.findOne(findUserQuery).lean();
+
+      if (!user) {
+        return resp.send({ valid: false, reason: "Invalid username or email" });
+      }
+
+      // Verify security answers (case-insensitive, trimmed)
+      const answer1Match = await bcrypt.compare(securityAnswer1.trim().toLowerCase(), user.securityAnswer1);
+      const answer2Match = await bcrypt.compare(securityAnswer2.trim().toLowerCase(), user.securityAnswer2);
+
+      if (!answer1Match || !answer2Match) {
+        // Log failed password reset attempt
+        await logAuthenticationEvent(
+          'login_failure',
+          user.username,
+          req,
+          { failureReason: 'password_reset_failed_security_questions' }
+        );
+        return resp.send({ valid: false, reason: "Security answers are incorrect" });
+      }
+
+      // Check if new password matches current password
+      if (await bcrypt.compare(newPassword, user.password)) {
+        logValidationError(req, 'newPassword', 'uniqueness', 'New password must be different from current password', '[REDACTED]');
+        return resp.send({ valid: false, reason: "New password must be different from your current password." });
+      }
+
+      // Note: Password reuse prevention (checking against history) is only enforced for password changes, not resets
+      // This allows users who forgot their password to use a password they remember
+
+      // Hash new password
+      const hashedNewPassword = await bcrypt.hash(newPassword, saltRounds);
+
+      // Update password, add old password to history, reset failed attempts, and update lastPasswordChange
+      const updateData = {
+        $set: { 
+          password: hashedNewPassword,
+          failedLoginAttempts: 0,
+          lastPasswordChange: new Date()
+        },
+        $push: { passwordHistory: user.password },
+        $unset: { lockUntil: "" }
+      };
+
+      // Limit password history size
+      if (passwordHistory.length >= MAX_PASSWORD_HISTORY) {
+        updateData.$pop = { passwordHistory: -1 }; // Remove oldest password
+      }
+
+      await userModel.updateOne(
+        { _id: user._id },
+        updateData
+      );
+
+      // Log successful password reset
+      await logAuthenticationEvent(
+        'login_success',
+        user.username,
+        req,
+        {
+          userId: user._id,
+          email: user.email,
+          event_type: 'password_reset_success'
+        }
+      );
+
+      console.log('Password reset successfully for user:', user.username);
+      resp.send({ valid: true, reason: "Password reset successfully. You can now log in with your new password." });
+
+    } catch (error) {
+      console.error('Error in POST /reset-password:', error);
+      resp.status(500).send({ valid: false, reason: 'An error occurred' });
+    }
+  });
+
+  // Get available security questions (for account creation)
+  server.get('/security-questions', function (req, resp) {
+    resp.send({ questions: SECURITY_QUESTIONS });
+  });
+
   server.post('/toggle-role', function (req, resp) {
     try {
-      // elements passed: username
       let searchQuery = {
         $or: [
           { username: req.body.username },
@@ -860,10 +1295,8 @@ function add(server, modules) {
     }
   });
 
-  // post request for toggle-admin-role
   server.post('/toggle-admin-role', function (req, resp) {
     try {
-      // elements passed: username
       let searchQuery = {
         $or: [
           { username: req.body.username },
@@ -888,7 +1321,6 @@ function add(server, modules) {
     }
   });
 
-  // update user role (admin only)
   server.post('/update-user-role', auth.requireAdmin, function (req, resp) {
     try {
       console.log('Updating user role...');
@@ -901,17 +1333,14 @@ function add(server, modules) {
 
       console.log(`Updating role for ${username}: is_admin=${is_admin}, is_manager=${is_manager}`);
 
-      // Prevent admin from editing their own role
       if (req.session.user.username === username) {
         return resp.status(403).send({ success: false, message: 'Cannot edit your own role' });
       }
 
-      // Validate input
       if (!username) {
         return resp.status(400).send({ success: false, message: 'Username is required' });
       }
 
-      // Update the user's role
       userModel.updateOne(
         { username: username },
         {

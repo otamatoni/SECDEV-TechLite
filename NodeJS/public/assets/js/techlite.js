@@ -340,6 +340,102 @@ function isWithinOneHour(date) {
             togglePopup(document.getElementById('loginPopup'));
         }
 
+        // Handle login lockout message
+        if (urlParams.get('login') === 'locked') {
+            const remainingMinutes = urlParams.get('minutes');
+            if (remainingMinutes) {
+                const message = `Account locked. Please try again in ${remainingMinutes} minute(s).`;
+                const loginPopup = document.getElementById('loginPopup');
+                const errorMessageDiv = document.getElementById('loginErrorMessage');
+                
+                // Show error message in popup
+                if (errorMessageDiv) {
+                    errorMessageDiv.textContent = message;
+                    errorMessageDiv.style.display = 'block';
+                }
+                
+                // Show login popup so user can see the message
+                togglePopup(loginPopup);
+                
+                // Also show alert as fallback
+                window.alert(message);
+            }
+        }
+
+        // Handle login success/failure messages
+        if (urlParams.get('login') === 'success') {
+            // Check for last login attempt info
+            const lastAttemptParam = urlParams.get('lastAttempt');
+            const lastSuccessParam = urlParams.get('lastSuccess');
+            
+            let loginMessage = 'Login successful';
+            
+            if (lastAttemptParam) {
+                try {
+                    const lastAttemptDate = new Date(decodeURIComponent(lastAttemptParam));
+                    const lastSuccess = lastSuccessParam === 'true';
+                    const now = new Date();
+                    const timeDiff = now - lastAttemptDate;
+                    const minutesDiff = Math.floor(timeDiff / (1000 * 60));
+                    const hoursDiff = Math.floor(timeDiff / (1000 * 60 * 60));
+                    const daysDiff = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+                    
+                    let timeAgo = '';
+                    if (daysDiff > 0) {
+                        timeAgo = `${daysDiff} day(s) ago`;
+                    } else if (hoursDiff > 0) {
+                        timeAgo = `${hoursDiff} hour(s) ago`;
+                    } else if (minutesDiff > 0) {
+                        timeAgo = `${minutesDiff} minute(s) ago`;
+                    } else {
+                        timeAgo = 'just now';
+                    }
+                    
+                    const attemptType = lastSuccess ? 'successful' : 'unsuccessful';
+                    loginMessage = `Login successful.\n\nLast account activity: ${attemptType} login attempt ${timeAgo} (${lastAttemptDate.toLocaleString()})`;
+                } catch (e) {
+                    console.error('Error parsing last login attempt:', e);
+                }
+            }
+            
+            window.alert(loginMessage);
+            // Clear any error messages
+            const errorMessageDiv = document.getElementById('loginErrorMessage');
+            if (errorMessageDiv) {
+                errorMessageDiv.style.display = 'none';
+            }
+        } else if (urlParams.get('login') === 'failed') {
+            const loginPopup = document.getElementById('loginPopup');
+            const errorMessageDiv = document.getElementById('loginErrorMessage');
+            
+            // Show error message in popup
+            if (errorMessageDiv) {
+                errorMessageDiv.textContent = 'Invalid Username or Password';
+                errorMessageDiv.style.display = 'block';
+            }
+            
+            // Show login popup so user can try again
+            togglePopup(loginPopup);
+            
+            // Also show alert as fallback
+            window.alert('Login failed (Invalid Username or Password)');
+        } else if (urlParams.get('login') === 'error') {
+            const loginPopup = document.getElementById('loginPopup');
+            const errorMessageDiv = document.getElementById('loginErrorMessage');
+            
+            // Show error message in popup
+            if (errorMessageDiv) {
+                errorMessageDiv.textContent = 'An error occurred during login. Please try again.';
+                errorMessageDiv.style.display = 'block';
+            }
+            
+            // Show login popup so user can try again
+            togglePopup(loginPopup);
+            
+            // Also show alert as fallback
+            window.alert('An error occurred during login. Please try again.');
+        }
+
 
 
         if (logged) {
@@ -925,6 +1021,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (formInClosestDiv) {
                     formInClosestDiv.reset();
                 }
+                // Clear error messages when closing popup
+                let errorMessageDiv = closestDiv.querySelector('#loginErrorMessage');
+                if (errorMessageDiv) {
+                    errorMessageDiv.style.display = 'none';
+                }
             }
         });
     });
@@ -942,6 +1043,92 @@ document.addEventListener("DOMContentLoaded", function () {
         togglePopup(createAccountPopup); // Close the create account popup
         togglePopup(loginPopup); // Open the login popup
     });
+
+    // Forgot password link
+    let forgotPasswordLink = document.getElementById('forgotPasswordLink');
+    let forgotPasswordPopup = document.getElementById('forgotPasswordPopup');
+    let backToLoginLink = document.getElementById('backToLoginLink');
+    let backToForgotPasswordLink = document.getElementById('backToForgotPasswordLink');
+
+    if (forgotPasswordLink) {
+        forgotPasswordLink.addEventListener('click', function (event) {
+            event.preventDefault();
+            togglePopup(loginPopup); // Close login popup
+            togglePopup(forgotPasswordPopup); // Open forgot password popup
+            // Reset to step 1
+            document.getElementById('forgotPasswordStep1').style.display = 'block';
+            document.getElementById('forgotPasswordStep2').style.display = 'none';
+            document.getElementById('forgotPasswordForm').reset();
+            document.getElementById('resetPasswordForm').reset();
+            const errorDiv = document.getElementById('forgotPasswordErrorMessage');
+            if (errorDiv) {
+                errorDiv.style.display = 'none';
+            }
+        });
+    }
+
+    if (backToLoginLink) {
+        backToLoginLink.addEventListener('click', function (event) {
+            event.preventDefault();
+            togglePopup(forgotPasswordPopup); // Close forgot password popup
+            togglePopup(loginPopup); // Open login popup
+        });
+    }
+
+    if (backToForgotPasswordLink) {
+        backToForgotPasswordLink.addEventListener('click', function (event) {
+            event.preventDefault();
+            // Go back to step 1
+            document.getElementById('forgotPasswordStep1').style.display = 'block';
+            document.getElementById('forgotPasswordStep2').style.display = 'none';
+            document.getElementById('resetPasswordForm').reset();
+            const errorDiv = document.getElementById('forgotPasswordErrorMessage');
+            if (errorDiv) {
+                errorDiv.style.display = 'none';
+            }
+        });
+    }
+
+    // Close forgot password popup
+    let forgotPasswordCloseBtn = forgotPasswordPopup ? forgotPasswordPopup.querySelector('.close') : null;
+    if (forgotPasswordCloseBtn) {
+        forgotPasswordCloseBtn.addEventListener('click', function (event) {
+            event.preventDefault();
+            togglePopup(forgotPasswordPopup);
+            // Reset to step 1
+            document.getElementById('forgotPasswordStep1').style.display = 'block';
+            document.getElementById('forgotPasswordStep2').style.display = 'none';
+            document.getElementById('forgotPasswordForm').reset();
+            document.getElementById('resetPasswordForm').reset();
+            const errorDiv = document.getElementById('forgotPasswordErrorMessage');
+            if (errorDiv) {
+                errorDiv.style.display = 'none';
+            }
+        });
+    }
+
+    // Load security questions when page loads
+    loadSecurityQuestions();
+
+    // Ensure security questions are different
+    let securityQuestion1Select = document.getElementById('securityQuestion1');
+    let securityQuestion2Select = document.getElementById('securityQuestion2');
+    
+    if (securityQuestion1Select && securityQuestion2Select) {
+        securityQuestion1Select.addEventListener('change', function() {
+            if (this.value === securityQuestion2Select.value && this.value !== '') {
+                alert('Security questions must be different. Please select a different question.');
+                this.value = '';
+            }
+        });
+        
+        securityQuestion2Select.addEventListener('change', function() {
+            if (this.value === securityQuestion1Select.value && this.value !== '') {
+                alert('Security questions must be different. Please select a different question.');
+                this.value = '';
+            }
+        });
+    }
 
     //Reservation page form confirmation popup handler
     let reservationForm = document.forms["reservationForm"];
@@ -1414,6 +1601,7 @@ async function checkCredentials(form, prompt) {
 
     let valid = false;
     let user = null;
+    let lockoutMessage = null;
 
     try {
         // uses await to wait for the response from the server instead of forcing synchronousity
@@ -1427,11 +1615,44 @@ async function checkCredentials(form, prompt) {
         });
 
         valid = response.valid;
+        
+        // Check for lockout information
+        if (response.locked && response.remainingMinutes) {
+            lockoutMessage = `Account locked. Please try again in ${response.remainingMinutes} minute(s).`;
+        } else if (response.reason) {
+            lockoutMessage = response.reason;
+        }
     } catch (error) {
         console.error('Error:', error);
     }
 
-    window.alert(valid ? prompt + " successful" : prompt + ' failed (Invalid Username or Password)');
+    // Display appropriate message
+    const errorMessageDiv = document.getElementById('loginErrorMessage');
+    
+    if (valid) {
+        // Clear error message on success
+        if (errorMessageDiv) {
+            errorMessageDiv.style.display = 'none';
+        }
+        window.alert(prompt + " successful");
+    } else {
+        // Show error message in popup
+        if (errorMessageDiv) {
+            if (lockoutMessage) {
+                errorMessageDiv.textContent = lockoutMessage;
+            } else {
+                errorMessageDiv.textContent = 'Invalid Username or Password';
+            }
+            errorMessageDiv.style.display = 'block';
+        }
+        
+        // Also show alert
+        if (lockoutMessage) {
+            window.alert(lockoutMessage);
+        } else {
+            window.alert(prompt + ' failed (Invalid Username or Password)');
+        }
+    }
 
     return valid;
 }
@@ -1515,10 +1736,30 @@ function validateUserCreateCredentials(form) {
     let email = form.find('input[name="email"]').val();
     let password = form.find('input[name="newPassword"]').val();
     let confirmPassword = form.find('input[name="confirmPassword"]').val();
+    let securityQuestion1 = form.find('select[name="securityQuestion1"]').val();
+    let securityAnswer1 = form.find('input[name="securityAnswer1"]').val();
+    let securityQuestion2 = form.find('select[name="securityQuestion2"]').val();
+    let securityAnswer2 = form.find('input[name="securityAnswer2"]').val();
 
     // Validate form values
     if (username == "" || email == "" || password == "" || confirmPassword == "") {
         alert("All fields must be filled out");
+        return false;
+    }
+
+    // Validate security questions
+    if (!securityQuestion1 || !securityAnswer1 || !securityQuestion2 || !securityAnswer2) {
+        alert("Security questions and answers are required");
+        return false;
+    }
+
+    if (securityQuestion1 === securityQuestion2) {
+        alert("Security questions must be different");
+        return false;
+    }
+
+    if (securityAnswer1.trim().length < 2 || securityAnswer2.trim().length < 2) {
+        alert("Security answers must be at least 2 characters long");
         return false;
     }
 
@@ -1573,6 +1814,10 @@ async function checkCreateNewAccount(form, is_manager) {
     let displayname = form.find('input[name="displayName"]').val(); // Gets the value of the input with the name 'displayName'
     let password = form.find('input[name="newPassword"]').val(); // Gets the value of the input with the name 'newPassword'
     let confirmPassword = form.find('input[name="confirmPassword"]').val(); // Gets the value of the input with the name 'password
+    let securityQuestion1 = form.find('select[name="securityQuestion1"]').val();
+    let securityAnswer1 = form.find('input[name="securityAnswer1"]').val();
+    let securityQuestion2 = form.find('select[name="securityQuestion2"]').val();
+    let securityAnswer2 = form.find('input[name="securityAnswer2"]').val();
 
     let data = {
         username: username,
@@ -1580,7 +1825,11 @@ async function checkCreateNewAccount(form, is_manager) {
         display: displayname,
         password: password,
         confirmPassword: confirmPassword,
-        is_manager: is_manager
+        is_manager: is_manager,
+        securityQuestion1: securityQuestion1,
+        securityAnswer1: securityAnswer1,
+        securityQuestion2: securityQuestion2,
+        securityAnswer2: securityAnswer2
     };
 
     return await checkCreateAccount(data);
@@ -2023,4 +2272,155 @@ function deleteAccount(username, email) {
 
 function delConfirmation() {
     return confirm('Are you sure you want to delete your account?');
+}
+
+// ---------------------------------------------------------------------------
+// FORGOT PASSWORD & SECURITY QUESTIONS
+// ---------------------------------------------------------------------------
+
+// Load security questions for account creation
+async function loadSecurityQuestions() {
+    try {
+        const response = await $.ajax({
+            url: '/security-questions',
+            type: 'GET'
+        });
+
+        if (response.questions) {
+            const question1Select = document.getElementById('securityQuestion1');
+            const question2Select = document.getElementById('securityQuestion2');
+            
+            if (question1Select && question2Select) {
+                // Clear existing options except the first one
+                question1Select.innerHTML = '<option value="">Select a security question</option>';
+                question2Select.innerHTML = '<option value="">Select a security question</option>';
+                
+                // Add questions to both selects
+                response.questions.forEach(function(question) {
+                    const option1 = document.createElement('option');
+                    option1.value = question;
+                    option1.textContent = question;
+                    question1Select.appendChild(option1);
+                    
+                    const option2 = document.createElement('option');
+                    option2.value = question;
+                    option2.textContent = question;
+                    question2Select.appendChild(option2);
+                });
+            }
+        }
+    } catch (error) {
+        console.error('Error loading security questions:', error);
+    }
+}
+
+// Handle forgot password step 1 - get security questions
+async function handleForgotPasswordStep1() {
+    const form = document.getElementById('forgotPasswordForm');
+    const username = form.querySelector('input[name="username"]').value.trim();
+    const errorDiv = document.getElementById('forgotPasswordErrorMessage');
+    
+    if (!username) {
+        if (errorDiv) {
+            errorDiv.textContent = 'Please enter your username or email';
+            errorDiv.style.display = 'block';
+        }
+        return;
+    }
+
+    try {
+        const response = await $.ajax({
+            url: '/forgot-password',
+            type: 'POST',
+            data: { username: username }
+        });
+
+        if (response.valid) {
+            // Hide step 1, show step 2
+            document.getElementById('forgotPasswordStep1').style.display = 'none';
+            document.getElementById('forgotPasswordStep2').style.display = 'block';
+            
+            // Set username in hidden field
+            document.getElementById('resetPasswordUsername').value = response.username;
+            
+            // Display security questions
+            document.getElementById('securityQuestion1Label').textContent = response.securityQuestion1;
+            document.getElementById('securityQuestion2Label').textContent = response.securityQuestion2;
+            
+            // Clear error message
+            if (errorDiv) {
+                errorDiv.style.display = 'none';
+            }
+        } else {
+            if (errorDiv) {
+                errorDiv.textContent = response.reason || 'An error occurred';
+                errorDiv.style.display = 'block';
+            }
+        }
+    } catch (error) {
+        console.error('Error in forgot password:', error);
+        if (errorDiv) {
+            errorDiv.textContent = 'An error occurred. Please try again.';
+            errorDiv.style.display = 'block';
+        }
+    }
+}
+
+// Handle password reset
+async function handleResetPassword() {
+    const form = document.getElementById('resetPasswordForm');
+    const formData = {
+        username: form.querySelector('#resetPasswordUsername').value,
+        securityAnswer1: form.querySelector('input[name="securityAnswer1"]').value.trim(),
+        securityAnswer2: form.querySelector('input[name="securityAnswer2"]').value.trim(),
+        newPassword: form.querySelector('input[name="newPassword"]').value,
+        confirmNewPassword: form.querySelector('input[name="confirmNewPassword"]').value
+    };
+    
+    const errorDiv = document.getElementById('forgotPasswordErrorMessage');
+    
+    // Basic validation
+    if (!formData.securityAnswer1 || !formData.securityAnswer2 || !formData.newPassword || !formData.confirmNewPassword) {
+        if (errorDiv) {
+            errorDiv.textContent = 'All fields are required';
+            errorDiv.style.display = 'block';
+        }
+        return;
+    }
+
+    if (formData.newPassword !== formData.confirmNewPassword) {
+        if (errorDiv) {
+            errorDiv.textContent = 'Passwords do not match';
+            errorDiv.style.display = 'block';
+        }
+        return;
+    }
+
+    try {
+        const response = await $.ajax({
+            url: '/reset-password',
+            type: 'POST',
+            data: formData
+        });
+
+        if (response.valid) {
+            window.alert(response.reason || 'Password reset successfully! You can now log in with your new password.');
+            // Close popup and show login
+            togglePopup(document.getElementById('forgotPasswordPopup'));
+            togglePopup(document.getElementById('loginPopup'));
+            // Clear form
+            form.reset();
+        } else {
+            if (errorDiv) {
+                errorDiv.textContent = response.reason || 'An error occurred';
+                errorDiv.style.display = 'block';
+            }
+        }
+    } catch (error) {
+        console.error('Error resetting password:', error);
+        if (errorDiv) {
+            errorDiv.textContent = 'An error occurred. Please try again.';
+            errorDiv.style.display = 'block';
+        }
+    }
 }

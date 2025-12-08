@@ -114,6 +114,16 @@
       <input type="password" name="newPassword" class="form-control" placeholder="Password" maxlength="255" required />
       <input type="password" name="confirmPassword" class="form-control" placeholder="Confirm Password" maxlength="255"
         required />
+      <label class="form-label" style="color: #ffffff; margin-top: 15px; font-weight: normal;">Security Question 1:</label>
+      <select name="securityQuestion1" class="form-control" id="adminSecurityQuestion1" required>
+        <option value="">Select a security question</option>
+      </select>
+      <input type="text" name="securityAnswer1" class="form-control" placeholder="Answer to Security Question 1" maxlength="255" required/>
+      <label class="form-label" style="color: #ffffff; margin-top: 15px; font-weight: normal;">Security Question 2:</label>
+      <select name="securityQuestion2" class="form-control" id="adminSecurityQuestion2" required>
+        <option value="">Select a security question</option>
+      </select>
+      <input type="text" name="securityAnswer2" class="form-control" placeholder="Answer to Security Question 2" maxlength="255" required/>
       <select name="accountType" class="form-control" required>
         <option value="">Select Role</option>
         <option value="admin">Admin</option>

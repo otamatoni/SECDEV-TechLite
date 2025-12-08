@@ -43,7 +43,21 @@ const userSchema = new mongoose.Schema({
   is_admin: { type: Boolean, default: false },
   img_url: { type: String, default: "" },
   banner_url: { type: String, default: "" },
-  bio_msg: { type: String, default: "" }
+  bio_msg: { type: String, default: "" },
+  // Security fields for account lockout
+  failedLoginAttempts: { type: Number, default: 0 },
+  lockUntil: { type: Date },
+  // Security questions for password reset
+  securityQuestion1: { type: String },
+  securityAnswer1: { type: String }, // Hashed
+  securityQuestion2: { type: String },
+  securityAnswer2: { type: String }, // Hashed
+  // Password history and age tracking
+  passwordHistory: { type: [String], default: [] }, // Array of hashed previous passwords
+  lastPasswordChange: { type: Date, default: Date.now }, // When password was last changed
+  // Last login attempt tracking
+  lastLoginAttempt: { type: Date }, // Last time user attempted to login (successful or unsuccessful)
+  lastLoginAttemptSuccess: { type: Boolean } // Whether the last login attempt was successful
 }, { versionKey: false });
 
 const userModel = mongoose.model(userInfoCollection, userSchema);

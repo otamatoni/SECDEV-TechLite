@@ -2246,7 +2246,7 @@ footer p a:hover {
   background-color: rgba(219, 54, 54, 0.7); 
 }
 
-.login-popup, .create-account-popup, .confirmation-popup {
+.login-popup, .create-account-popup, .confirmation-popup, .forgot-password-popup {
   position: fixed;
   width: 600px;
   padding: 70px 50px 50px 50px;
@@ -2262,13 +2262,13 @@ footer p a:hover {
   font-weight: bold;
 }
 
-.login-popup h4, .create-account-popup h4, .confirmation-popup h4{
+.login-popup h4, .create-account-popup h4, .confirmation-popup h4, .forgot-password-popup h4{
   font-weight: bold;
   color: #ffffff;
   margin-bottom: 30px;
 }
 
-.login-popup .close, .create-account-popup .close, .confirmation-popup .close{
+.login-popup .close, .create-account-popup .close, .confirmation-popup .close, .forgot-password-popup .close{
   color: #ffffff;
   transform: scale(2); 
   position: absolute; 
@@ -2276,14 +2276,41 @@ footer p a:hover {
   top: 30px; 
 }
 
-.login-popup p, .create-account-popup p, .confirmation-popup p{
+.login-popup p, .create-account-popup p, .confirmation-popup p, .forgot-password-popup p{
   font-weight: normal;
   color: #ffffff;
 }
 
-.login-popup a, .create-account-popup a, .confirmation-popup a{
+.login-popup a, .create-account-popup a, .confirmation-popup a, .forgot-password-popup a{
   font-weight: normal;
   color: #5791fc;
+}
+
+.forgot-password-popup select.form-control {
+  width: 100%;
+  background: transparent;
+  color: white;
+  border: none;
+  border-bottom: 2px solid #ffffff;
+  padding-left: 0;
+  margin: 1em 0;
+}
+
+.forgot-password-popup select.form-control option {
+  background: #3d3c3c;
+  color: white;
+}
+
+.login-error-message {
+  background-color: rgba(219, 54, 54, 0.2);
+  border: 2px solid #db3636;
+  color: #ffffff;
+  padding: 12px 15px;
+  border-radius: 5px;
+  margin-bottom: 20px;
+  font-weight: normal;
+  font-size: 14px;
+  text-align: center;
 }
 
 .login-popup input[type="text"],
