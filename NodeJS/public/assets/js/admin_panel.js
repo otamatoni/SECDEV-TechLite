@@ -334,6 +334,11 @@ function validateAdminAccountCreation() {
         return false;
     }
 
+    if (securityAnswer1.length > 255 || securityAnswer2.length > 255) {
+        alert("Security answers must be at most 255 characters long");
+        return false;
+    }
+
     // Username validation
     const usernameRegex = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
     if (!usernameRegex.test(username)) {

@@ -51,7 +51,8 @@ function getUserData() {
             img_url: userObject.img_url,
             banner_url: userObject.banner_url,
             bio_msg: userObject.bio_msg,
-            is_manager: userObject.is_manager
+            is_manager: userObject.is_manager,
+            is_admin: userObject.is_admin
         };
     } else {
         return {
@@ -62,7 +63,8 @@ function getUserData() {
             img_url: null,
             banner_url: null,
             bio_msg: null,
-            is_manager: null
+            is_manager: null,
+            is_admin: null
         };
     }
 }
@@ -97,6 +99,15 @@ function getBioMsg() {
 
 function getIsManager() {
     return getUserData().is_manager;
+}
+
+function getIsAdmin() {
+    return getUserData().is_admin;
+}
+
+function getIsManagerOrAdmin() {
+    let userData = getUserData();
+    return userData.is_manager === true || userData.is_admin === true;
 }
 
 //helper function to compare date with present datetime (assume receives date type)
@@ -364,38 +375,48 @@ function isWithinOneHour(date) {
 
         // Handle login success/failure messages
         if (urlParams.get('login') === 'success') {
-            // Check for last login attempt info
-            const lastAttemptParam = urlParams.get('lastAttempt');
-            const lastSuccessParam = urlParams.get('lastSuccess');
+            // Check for previous login attempt info
+            const prevAttemptParam = urlParams.get('prevAttempt');
+            const prevSuccessParam = urlParams.get('prevSuccess');
             
-            let loginMessage = 'Login successful';
-            
-            if (lastAttemptParam) {
-                try {
-                    const lastAttemptDate = new Date(decodeURIComponent(lastAttemptParam));
-                    const lastSuccess = lastSuccessParam === 'true';
-                    const now = new Date();
-                    const timeDiff = now - lastAttemptDate;
-                    const minutesDiff = Math.floor(timeDiff / (1000 * 60));
-                    const hoursDiff = Math.floor(timeDiff / (1000 * 60 * 60));
-                    const daysDiff = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
-                    
-                    let timeAgo = '';
-                    if (daysDiff > 0) {
-                        timeAgo = `${daysDiff} day(s) ago`;
-                    } else if (hoursDiff > 0) {
-                        timeAgo = `${hoursDiff} hour(s) ago`;
-                    } else if (minutesDiff > 0) {
-                        timeAgo = `${minutesDiff} minute(s) ago`;
-                    } else {
-                        timeAgo = 'just now';
-                    }
-                    
-                    const attemptType = lastSuccess ? 'successful' : 'unsuccessful';
-                    loginMessage = `Login successful.\n\nLast account activity: ${attemptType} login attempt ${timeAgo} (${lastAttemptDate.toLocaleString()})`;
-                } catch (e) {
-                    console.error('Error parsing last login attempt:', e);
+            // Helper function to format time ago
+            function formatTimeAgo(attemptDate) {
+                const now = new Date();
+                const timeDiff = now - attemptDate;
+                const minutesDiff = Math.floor(timeDiff / (1000 * 60));
+                const hoursDiff = Math.floor(timeDiff / (1000 * 60 * 60));
+                const daysDiff = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+                
+                if (daysDiff > 0) {
+                    return `${daysDiff} day(s) ago`;
+                } else if (hoursDiff > 0) {
+                    return `${hoursDiff} hour(s) ago`;
+                } else if (minutesDiff > 0) {
+                    return `${minutesDiff} minute(s) ago`;
+                } else {
+                    return 'just now';
                 }
+            }
+            
+            // Show current login (today) as "Last login attempt"
+            const now = new Date();
+            let loginMessage = `Login successful.\n\nLast login attempt: successful just now (${now.toLocaleString()})`;
+            
+            // Show previous login attempt (the one before today's login)
+            if (prevAttemptParam) {
+                try {
+                    const prevAttemptDate = new Date(decodeURIComponent(prevAttemptParam));
+                    const prevSuccess = prevSuccessParam === 'true';
+                    const timeAgo = formatTimeAgo(prevAttemptDate);
+                    const attemptType = prevSuccess ? 'successful' : 'unsuccessful';
+                    
+                    loginMessage += `\n\nPrevious login attempt: ${attemptType} ${timeAgo} (${prevAttemptDate.toLocaleString()})`;
+                } catch (e) {
+                    console.error('Error parsing previous login attempt:', e);
+                    loginMessage += '\n\nPrevious login attempt: None';
+                }
+            } else {
+                loginMessage += '\n\nPrevious login attempt: None';
             }
             
             window.alert(loginMessage);
@@ -1760,6 +1781,11 @@ function validateUserCreateCredentials(form) {
 
     if (securityAnswer1.trim().length < 2 || securityAnswer2.trim().length < 2) {
         alert("Security answers must be at least 2 characters long");
+        return false;
+    }
+
+    if (securityAnswer1.trim().length > 255 || securityAnswer2.trim().length > 255) {
+        alert("Security answers must be at most 255 characters long");
         return false;
     }
 

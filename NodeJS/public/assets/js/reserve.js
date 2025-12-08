@@ -46,10 +46,27 @@ function populateDays() {
     daySelect.innerHTML = '<option value = "0">Select a Day</option>'; // Reset
 
     const today = getCurrentDateTime();
+    // Reset time to midnight to avoid timezone issues
+    today.setHours(0, 0, 0, 0);
+    
     for (let i = 0; i < 3; i++) {
         const futureDate = new Date(today);
         futureDate.setDate(today.getDate() + i);
-        const option = new Option(futureDate.toLocaleDateString('en-US', { timeZone: 'UTC' }), futureDate.toISOString().split('T')[0]);
+        
+        // Format date as YYYY-MM-DD using local date (not UTC)
+        const year = futureDate.getFullYear();
+        const month = String(futureDate.getMonth() + 1).padStart(2, '0');
+        const day = String(futureDate.getDate()).padStart(2, '0');
+        const dateString = `${year}-${month}-${day}`;
+        
+        // Format display date
+        const displayDate = futureDate.toLocaleDateString('en-US', { 
+            year: 'numeric', 
+            month: '2-digit', 
+            day: '2-digit' 
+        });
+        
+        const option = new Option(displayDate, dateString);
         daySelect.add(option);
     }
 }
@@ -299,8 +316,8 @@ function populateTimeBlocksRes(seat_number, tier_number, day_number, month_numbe
                         unavailableTimeSlots[time] = { name: all.seats[i].assigned_to, email: all.seats[i].email };
                         //better we modify na rin the unavailableTimeSlots[]
 
-                        // only allow managers to click on unavailable time slots given that it's not past or within one hour
-                        if (getIsManager() && !past) {
+                        // only allow managers/admins to click on unavailable time slots given that it's not past or within one hour
+                        if (getIsManagerOrAdmin() && !past) {
                             block.onclick = () => showDetails(time, block);
                         }
                     } else {
@@ -310,13 +327,6 @@ function populateTimeBlocksRes(seat_number, tier_number, day_number, month_numbe
 
                             let usernameInput = document.getElementById('reservationName');
                             let emailInput = document.getElementById('reservationEmail');
-                            if (emailInput) {
-                                emailInput.type = 'email';
-                                emailInput.readOnly = false;
-                            }
-                            if (usernameInput) {
-                                usernameInput.readOnly = false;
-                            }
 
                             // manually changing instead of toggle to esnure robustness
                             if (prevUnavailBlock) {
@@ -327,7 +337,15 @@ function populateTimeBlocksRes(seat_number, tier_number, day_number, month_numbe
 
                             if (!getLogged()) { // guards against hardcoded values
                                 $('form[name="reservationForm"] :submit').val('Login to Reserve');
-                            } else if (getIsManager()) {   // manager to revert UI to reserve
+                            } else if (getIsManagerOrAdmin()) {   // manager/admin to revert UI to reserve
+                                // Make fields editable for managers/admins
+                                if (emailInput) {
+                                    emailInput.type = 'email';
+                                    emailInput.readOnly = false;
+                                }
+                                if (usernameInput) {
+                                    usernameInput.readOnly = false;
+                                }
 
                                 if (!is_prev_timeBlock_taken) {
                                     previousNameField = formDiv.find('input[name="name"]').val();
@@ -347,7 +365,15 @@ function populateTimeBlocksRes(seat_number, tier_number, day_number, month_numbe
                                 let deleteButtonRes = document.getElementById('deleteButtonRes');
                                 deleteButtonRes.style.display = "none";
                                 deleteButtonRes.style.width = "100%";
-                            } else { // if not manager, automatically fill fields with user info
+                            } else { // if regular user, automatically fill fields with user info and make readonly
+                                // Make fields readonly for regular users
+                                if (emailInput) {
+                                    emailInput.type = 'email';
+                                    emailInput.readOnly = true;
+                                }
+                                if (usernameInput) {
+                                    usernameInput.readOnly = true;
+                                }
                                 document.querySelector('div.reservation-form-fields-container input[name="name"]').value = getUsername();
                                 document.querySelector('div.reservation-form-fields-container input[name="email"]').value = getEmail();
                             }
@@ -565,12 +591,13 @@ function showDetails(time, block) { // should only execute if it's manager
         // change this element text type <input type="email" id="reservationEmail" name="email" placeholder="Email">
         let usernameInput = document.getElementById('reservationName');
         let emailInput = document.getElementById('reservationEmail');
+        // Set readonly based on user role - readonly for regular users, editable for managers/admins
         if (emailInput) {
             emailInput.type = 'text';
-            emailInput.readOnly = true;
+            emailInput.readOnly = !getIsManagerOrAdmin(); // readonly for regular users, editable for managers/admins
         }
         if (usernameInput) {
-            usernameInput.readOnly = true;
+            usernameInput.readOnly = !getIsManagerOrAdmin(); // readonly for regular users, editable for managers/admins
         }
 
     }

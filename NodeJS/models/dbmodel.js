@@ -57,7 +57,10 @@ const userSchema = new mongoose.Schema({
   lastPasswordChange: { type: Date, default: Date.now }, // When password was last changed
   // Last login attempt tracking
   lastLoginAttempt: { type: Date }, // Last time user attempted to login (successful or unsuccessful)
-  lastLoginAttemptSuccess: { type: Boolean } // Whether the last login attempt was successful
+  lastLoginAttemptSuccess: { type: Boolean }, // Whether the last login attempt was successful
+  // Previous login attempt tracking
+  previousLoginAttempt: { type: Date }, // Previous login attempt before the last one
+  previousLoginAttemptSuccess: { type: Boolean } // Whether the previous login attempt was successful
 }, { versionKey: false });
 
 const userModel = mongoose.model(userInfoCollection, userSchema);
