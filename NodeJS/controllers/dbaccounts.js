@@ -18,6 +18,7 @@ function add(server, modules) {
   const errorFn = dbmodel.errorFn;
   const successFn = dbmodel.successFn;
 
+
   // Security Constants
   const MAX_LOGIN_ATTEMPTS = 5;
   const LOCKOUT_DURATION_MS = 1000 * 60 * 30; // 30 minutes
@@ -55,8 +56,8 @@ function add(server, modules) {
       };
 
       // checkLoginDB now returns { user, lockoutInfo, previousLoginAttempt, previousLoginAttemptSuccess }
-      const result = await checkLoginDB(searchQuery, req); 
-      const { user, lockoutInfo, previousLoginAttempt, previousLoginAttemptSuccess } = result;
+      const result = await checkLoginDB(searchQuery, req);
+      const { user, lockoutInfo, previousLoginAttempt, previousLoginAttemptSuccess, lastLoginAttempt, lastLoginAttemptSuccess } = result;
 
       let valid = false;
       if (user) {
@@ -83,7 +84,7 @@ function add(server, modules) {
           req.session.cookie.expires = 1000 * 60 * 60 * 24 * 14; // 2 weeks
         }
         req.session.user = sessionUser; // session checkpoint, session start
-        
+
         // Log successful login
         await logAuthenticationEvent(
           'login_success',
@@ -97,10 +98,10 @@ function add(server, modules) {
 
         // Redirect with previous login attempt info if available
         // Note: lastLoginAttempt here is the OLD value (before update), which is the previous attempt
-        if (previousLoginAttempt) {
-          const previousAttemptDate = new Date(previousLoginAttempt);
+        if (lastLoginAttempt) {
+          const previousAttemptDate = new Date(lastLoginAttempt);
           const previousAttemptISO = previousAttemptDate.toISOString();
-          const previousAttemptSuccess = previousLoginAttemptSuccess ? 'true' : 'false';
+          const previousAttemptSuccess = lastLoginAttemptSuccess ? 'true' : 'false';
           resp.redirect(`/?login=success&prevAttempt=${encodeURIComponent(previousAttemptISO)}&prevSuccess=${previousAttemptSuccess}`);
         } else {
           resp.redirect('/?login=success');
@@ -161,7 +162,7 @@ function add(server, modules) {
         responseData.valid = true;
       } else {
         console.log('No User Found or Access Denied');
-        
+
         // Include lockout information in response
         if (lockoutInfo && lockoutInfo.isLocked) {
           responseData.locked = true;
@@ -342,6 +343,9 @@ function add(server, modules) {
         .sort({ timestamp: -1 }) // Most recent first
         .lean();
 
+      console.log(`[DEBUG] getPreviousLoginAttemptFromLogs: username=${username}, before=${beforeTime.toISOString()}, found=${previousAttempt ? 'YES' : 'NO'}, timestamp=${previousAttempt?.timestamp}`);
+
+
       if (previousAttempt) {
         return {
           timestamp: previousAttempt.timestamp,
@@ -365,7 +369,7 @@ function add(server, modules) {
    * @param {Object} req - Express request object
    * @returns {Object} - { user: userDoc|null, lockoutInfo: { isLocked: boolean, remainingMinutes: number|null, lockUntil: Date|null } }
    */
-  async function checkLoginDB(searchQuery, req) { 
+  async function checkLoginDB(searchQuery, req) {
     console.log('Checking login credentials...');
 
     if (typeof searchQuery !== 'object' || searchQuery === null) {
@@ -377,10 +381,10 @@ function add(server, modules) {
 
     // Step 1: Find user by username OR email
     let findUserQuery = {
-        $or: [
-            { username: searchQuery.username }, 
-            { email: searchQuery.username }
-        ]
+      $or: [
+        { username: searchQuery.username },
+        { email: searchQuery.username }
+      ]
     };
 
     // We use findOne to get the user document (including password, failedAttempts, lockUntil)
@@ -388,13 +392,13 @@ function add(server, modules) {
 
     // Case A: User not found
     if (!userDoc) {
-        await logAuthenticationEvent(
-          'login_failure',
-          searchQuery.username,
-          req,
-          { failureReason: 'user_not_found' }
-        );
-        return { user: null, lockoutInfo: { isLocked: false, remainingMinutes: null, lockUntil: null }, lastLoginAttempt: null };
+      await logAuthenticationEvent(
+        'login_failure',
+        searchQuery.username,
+        req,
+        { failureReason: 'user_not_found' }
+      );
+      return { user: null, lockoutInfo: { isLocked: false, remainingMinutes: null, lockUntil: null }, lastLoginAttempt: null };
     }
 
     // Track login attempt (will be updated based on success/failure)
@@ -403,149 +407,149 @@ function add(server, modules) {
     // Case B: Check for active lockout
     const now = new Date();
     if (userDoc.lockUntil && userDoc.lockUntil > now) {
-        const remainingTimeMs = userDoc.lockUntil - now;
-        const remainingMinutes = Math.ceil(remainingTimeMs / 60000); // Minutes
-        console.log(`User ${userDoc.username} is locked out. Remaining: ${remainingMinutes} mins.`);
-        
-        // Query authentication logs to find the previous login attempt for this username
-        const previousAttemptFromLogs = await getPreviousLoginAttemptFromLogs(
-          userDoc.username, 
-          loginAttemptTime
-        );
-        
-        // Track failed login attempt
-        await userModel.updateOne(
-          { _id: userDoc._id },
-          { 
-            $set: { 
-              lastLoginAttempt: loginAttemptTime,
-              lastLoginAttemptSuccess: false
-            }
+      const remainingTimeMs = userDoc.lockUntil - now;
+      const remainingMinutes = Math.ceil(remainingTimeMs / 60000); // Minutes
+      console.log(`User ${userDoc.username} is locked out. Remaining: ${remainingMinutes} mins.`);
+
+      // Query authentication logs to find the previous login attempt for this username
+      const previousAttemptFromLogs = await getPreviousLoginAttemptFromLogs(
+        userDoc.username,
+        loginAttemptTime
+      );
+
+      // Track failed login attempt
+      await userModel.updateOne(
+        { _id: userDoc._id },
+        {
+          $set: {
+            lastLoginAttempt: loginAttemptTime,
+            lastLoginAttemptSuccess: false
           }
-        );
-        
-        await logAuthenticationEvent(
-          'login_failure',
-          userDoc.username,
-          req,
-          {
-            failureReason: 'account_locked',
-            lockExpires: userDoc.lockUntil.toISOString()
-          }
-        );
-        
-        // Use the previous attempt from logs if available, otherwise fall back to userDoc fields
-        const displayLoginAttempt = previousAttemptFromLogs 
-          ? previousAttemptFromLogs.timestamp 
-          : userDoc.lastLoginAttempt;
-        const displayLoginAttemptSuccess = previousAttemptFromLogs !== null
-          ? previousAttemptFromLogs.success
-          : userDoc.lastLoginAttemptSuccess;
-        
-        return { 
-          user: null, 
-          lockoutInfo: { 
-            isLocked: true, 
-            remainingMinutes: remainingMinutes, 
-            lockUntil: userDoc.lockUntil 
-          },
-          lastLoginAttempt: displayLoginAttempt,
-          lastLoginAttemptSuccess: displayLoginAttemptSuccess
-        };
+        }
+      );
+
+      await logAuthenticationEvent(
+        'login_failure',
+        userDoc.username,
+        req,
+        {
+          failureReason: 'account_locked',
+          lockExpires: userDoc.lockUntil.toISOString()
+        }
+      );
+
+      // Use the previous attempt from logs if available, otherwise fall back to userDoc fields
+      const displayLoginAttempt = previousAttemptFromLogs
+        ? previousAttemptFromLogs.timestamp
+        : userDoc.lastLoginAttempt;
+      const displayLoginAttemptSuccess = previousAttemptFromLogs !== null
+        ? previousAttemptFromLogs.success
+        : userDoc.lastLoginAttemptSuccess;
+
+      return {
+        user: null,
+        lockoutInfo: {
+          isLocked: true,
+          remainingMinutes: remainingMinutes,
+          lockUntil: userDoc.lockUntil
+        },
+        lastLoginAttempt: displayLoginAttempt,
+        lastLoginAttemptSuccess: displayLoginAttemptSuccess
+      };
     }
 
     // Case C: Validate password
     const match = await bcrypt.compare(searchQuery.password, userDoc.password);
 
     if (match) {
-        // Login SUCCESS
-        await resetFailedAttempts(userDoc);
-        
-        // Query authentication logs to find the previous login attempt for this username
-        // This will find the most recent attempt (success or failure) before this successful login
-        const previousAttemptFromLogs = await getPreviousLoginAttemptFromLogs(
-          userDoc.username, 
-          loginAttemptTime
-        );
-        
-        // Use the previous attempt from logs if available, otherwise fall back to userDoc fields
-        const displayLoginAttempt = previousAttemptFromLogs 
-          ? previousAttemptFromLogs.timestamp 
-          : userDoc.lastLoginAttempt;
-        const displayLoginAttemptSuccess = previousAttemptFromLogs !== null
-          ? previousAttemptFromLogs.success
-          : userDoc.lastLoginAttemptSuccess;
-        
-        // Get previous login attempt info (to return it)
-        const previousLoginAttempt = userDoc.previousLoginAttempt;
-        const previousLoginAttemptSuccess = userDoc.previousLoginAttemptSuccess;
-        
-        // Update: move current lastLoginAttempt to previousLoginAttempt, then set new lastLoginAttempt
-        await userModel.updateOne(
-          { _id: userDoc._id },
-          { 
-            $set: { 
-              previousLoginAttempt: lastLoginAttempt,
-              previousLoginAttemptSuccess: lastLoginAttemptSuccess,
-              lastLoginAttempt: loginAttemptTime,
-              lastLoginAttemptSuccess: true
-            }
+      // Login SUCCESS
+      await resetFailedAttempts(userDoc);
+
+      // Query authentication logs to find the previous login attempt for this username
+      // This will find the most recent attempt (success or failure) before this successful login
+      const previousAttemptFromLogs = await getPreviousLoginAttemptFromLogs(
+        userDoc.username,
+        loginAttemptTime
+      );
+
+      // Use the previous attempt from logs if available, otherwise fall back to userDoc fields
+      const displayLoginAttempt = previousAttemptFromLogs
+        ? previousAttemptFromLogs.timestamp
+        : userDoc.lastLoginAttempt;
+      const displayLoginAttemptSuccess = previousAttemptFromLogs !== null
+        ? previousAttemptFromLogs.success
+        : userDoc.lastLoginAttemptSuccess;
+
+      // Get previous login attempt info (to return it)
+      const previousLoginAttempt = userDoc.previousLoginAttempt;
+      const previousLoginAttemptSuccess = userDoc.previousLoginAttemptSuccess;
+
+      // Update: move current lastLoginAttempt to previousLoginAttempt, then set new lastLoginAttempt
+      await userModel.updateOne(
+        { _id: userDoc._id },
+        {
+          $set: {
+            previousLoginAttempt: userDoc.lastLoginAttempt,
+            previousLoginAttemptSuccess: userDoc.lastLoginAttemptSuccess,
+            lastLoginAttempt: loginAttemptTime,
+            lastLoginAttemptSuccess: true
           }
-        );
-        
-        return { 
-          user: userDoc, 
-          lockoutInfo: { isLocked: false, remainingMinutes: null, lockUntil: null },
-          lastLoginAttempt: displayLoginAttempt,
-          lastLoginAttemptSuccess: displayLoginAttemptSuccess
-        };
-    } else {
-        // Login FAILURE (Invalid Password)
-        // Query authentication logs to find the previous login attempt for this username
-        // This will find the most recent attempt (success or failure) before this failed login
-        const previousAttemptFromLogs = await getPreviousLoginAttemptFromLogs(
-          userDoc.username, 
-          loginAttemptTime
-        );
-        
-        await incrementFailedAttempts(userDoc, req);
-        
-        // Use the previous attempt from logs if available, otherwise fall back to userDoc fields
-        const displayLoginAttempt = previousAttemptFromLogs 
-          ? previousAttemptFromLogs.timestamp 
-          : userDoc.lastLoginAttempt;
-        const displayLoginAttemptSuccess = previousAttemptFromLogs !== null
-          ? previousAttemptFromLogs.success
-          : userDoc.lastLoginAttemptSuccess;
-        
-        // Track failed login attempt
-        await userModel.updateOne(
-          { _id: userDoc._id },
-          { 
-            $set: { 
-              previousLoginAttempt: lastLoginAttempt,
-              previousLoginAttemptSuccess: lastLoginAttemptSuccess,
-              lastLoginAttempt: loginAttemptTime,
-              lastLoginAttemptSuccess: false
-            }
-          }
-        );
-        
-        // Check if account was just locked
-        const updatedUser = await userModel.findOne(findUserQuery).lean();
-        let lockoutInfo = { isLocked: false, remainingMinutes: null, lockUntil: null };
-        
-        if (updatedUser && updatedUser.lockUntil && updatedUser.lockUntil > now) {
-          const remainingTimeMs = updatedUser.lockUntil - now;
-          const remainingMinutes = Math.ceil(remainingTimeMs / 60000);
-          lockoutInfo = {
-            isLocked: true,
-            remainingMinutes: remainingMinutes,
-            lockUntil: updatedUser.lockUntil
-          };
         }
-        
-        return { user: null, lockoutInfo: lockoutInfo, lastLoginAttempt: displayLoginAttempt, lastLoginAttemptSuccess: displayLoginAttemptSuccess };
+      );
+
+      return {
+        user: userDoc,
+        lockoutInfo: { isLocked: false, remainingMinutes: null, lockUntil: null },
+        lastLoginAttempt: displayLoginAttempt,
+        lastLoginAttemptSuccess: displayLoginAttemptSuccess
+      };
+    } else {
+      // Login FAILURE (Invalid Password)
+      // Query authentication logs to find the previous login attempt for this username
+      // This will find the most recent attempt (success or failure) before this failed login
+      const previousAttemptFromLogs = await getPreviousLoginAttemptFromLogs(
+        userDoc.username,
+        loginAttemptTime
+      );
+
+      await incrementFailedAttempts(userDoc, req);
+
+      // Use the previous attempt from logs if available, otherwise fall back to userDoc fields
+      const displayLoginAttempt = previousAttemptFromLogs
+        ? previousAttemptFromLogs.timestamp
+        : userDoc.lastLoginAttempt;
+      const displayLoginAttemptSuccess = previousAttemptFromLogs !== null
+        ? previousAttemptFromLogs.success
+        : userDoc.lastLoginAttemptSuccess;
+
+      // Track failed login attempt
+      await userModel.updateOne(
+        { _id: userDoc._id },
+        {
+          $set: {
+            previousLoginAttempt: userDoc.lastLoginAttempt,
+            previousLoginAttemptSuccess: userDoc.lastLoginAttemptSuccess,
+            lastLoginAttempt: loginAttemptTime,
+            lastLoginAttemptSuccess: false
+          }
+        }
+      );
+
+      // Check if account was just locked
+      const updatedUser = await userModel.findOne(findUserQuery).lean();
+      let lockoutInfo = { isLocked: false, remainingMinutes: null, lockUntil: null };
+
+      if (updatedUser && updatedUser.lockUntil && updatedUser.lockUntil > now) {
+        const remainingTimeMs = updatedUser.lockUntil - now;
+        const remainingMinutes = Math.ceil(remainingTimeMs / 60000);
+        lockoutInfo = {
+          isLocked: true,
+          remainingMinutes: remainingMinutes,
+          lockUntil: updatedUser.lockUntil
+        };
+      }
+
+      return { user: null, lockoutInfo: lockoutInfo, lastLoginAttempt: displayLoginAttempt, lastLoginAttemptSuccess: displayLoginAttemptSuccess };
     }
   }
 
@@ -643,7 +647,7 @@ function add(server, modules) {
   }
 
   // check creation of new account
-  server.post('/create-account', async function (req, resp) { 
+  server.post('/create-account', async function (req, resp) {
     try {
       let data = req.body;
       data = {
@@ -709,7 +713,7 @@ function add(server, modules) {
       let reason = validateCreateUserDB(data, req);
       console.log('create-admin-account Reason: ' + reason);
       if (!reason) {
-        reason = await createUserDB(data); 
+        reason = await createUserDB(data);
         console.log('create-admin-account Reason: ' + reason);
         if (!reason) {
           resp.send({ valid: true, reason: "Account created successfully" });
@@ -750,7 +754,7 @@ function add(server, modules) {
       if (email == "") missingFields.push('email');
       if (password == "") missingFields.push('password');
       if (confirmPassword == "") missingFields.push('confirmPassword');
-      
+
       if (req) {
         missingFields.forEach(field => {
           logValidationError(req, field, 'required', `Field ${field} is required`, data[field] || '');
@@ -766,7 +770,7 @@ function add(server, modules) {
       if (!securityAnswer1) missingFields.push('securityAnswer1');
       if (!securityQuestion2) missingFields.push('securityQuestion2');
       if (!securityAnswer2) missingFields.push('securityAnswer2');
-      
+
       if (req) {
         missingFields.forEach(field => {
           logValidationError(req, field, 'required', `Security question/answer ${field} is required`, '');
@@ -814,7 +818,7 @@ function add(server, modules) {
         if (!/\d/.test(password)) errorDetails.push('missing numeric character');
         if (!/[@$!%*?&]/.test(password)) errorDetails.push('missing special character');
         if (!/^[A-Za-z\d@$!%*?&]+$/.test(password)) errorDetails.push('contains invalid characters');
-        
+
         logValidationError(req, 'password', 'format', `Password validation failed: ${errorDetails.join(', ')}`, '[REDACTED]');
       }
       return "Password must contain at least 8 characters, 1 uppercase letter, 1 lowercase letter, 1 numeric, and 1 special character. Maximum length is 64 characters.";
@@ -853,7 +857,7 @@ function add(server, modules) {
       return "Security answers must be at most 255 characters long";
     }
 
-    return null; 
+    return null;
   }
 
   //delete-account from profile
@@ -861,7 +865,7 @@ function add(server, modules) {
     try {
       let valid = false;
       if (req.session.user.username == req.body.username) {
-        const searchQuery = { 
+        const searchQuery = {
           username: req.body.username,
           password: req.body.password
         };
@@ -1124,7 +1128,7 @@ function add(server, modules) {
       if (!/\d/.test(newPassword)) errorDetails.push('missing numeric character');
       if (!/[@$!%*?&]/.test(newPassword)) errorDetails.push('missing special character');
       if (!/^[A-Za-z\d@$!%*?&]+$/.test(newPassword)) errorDetails.push('contains invalid characters');
-      
+
       logValidationError(req, 'newPassword', 'format', `Password validation failed: ${errorDetails.join(', ')}`, '[REDACTED]');
       return resp.send({
         valid: false,
@@ -1146,9 +1150,9 @@ function add(server, modules) {
         const nextChangeDate = new Date(lastChange.getTime() + MIN_PASSWORD_AGE_MS);
         const hoursRemaining = Math.ceil((nextChangeDate - new Date()) / (1000 * 60 * 60));
         logValidationError(req, 'password', 'age', `Password change attempted too soon. Password must be at least 1 day old. ${hoursRemaining} hour(s) remaining.`, '[REDACTED]');
-        return resp.send({ 
-          valid: false, 
-          reason: `Password must be at least 1 day old before it can be changed. You can change your password in approximately ${hoursRemaining} hour(s).` 
+        return resp.send({
+          valid: false,
+          reason: `Password must be at least 1 day old before it can be changed. You can change your password in approximately ${hoursRemaining} hour(s).`
         });
       }
 
@@ -1177,7 +1181,7 @@ function add(server, modules) {
 
       // Update password, add old password to history, and update lastPasswordChange
       const updateData = {
-        $set: { 
+        $set: {
           password: hashedNewPassword,
           lastPasswordChange: new Date()
         },
@@ -1225,9 +1229,9 @@ function add(server, modules) {
 
       if (!user) {
         // Don't reveal if user exists or not for security
-        return resp.send({ 
-          valid: false, 
-          reason: "If an account exists with that username or email, security questions will be displayed." 
+        return resp.send({
+          valid: false,
+          reason: "If an account exists with that username or email, security questions will be displayed."
         });
       }
 
@@ -1259,7 +1263,7 @@ function add(server, modules) {
         if (!securityAnswer2) missingFields.push('securityAnswer2');
         if (!newPassword) missingFields.push('newPassword');
         if (!confirmNewPassword) missingFields.push('confirmNewPassword');
-        
+
         missingFields.forEach(field => {
           logValidationError(req, field, 'required', `Field ${field} is required for password reset`, field.includes('Password') ? '[REDACTED]' : (req.body[field] || ''));
         });
@@ -1303,7 +1307,7 @@ function add(server, modules) {
         if (!/\d/.test(newPassword)) errorDetails.push('missing numeric character');
         if (!/[@$!%*?&]/.test(newPassword)) errorDetails.push('missing special character');
         if (!/^[A-Za-z\d@$!%*?&]+$/.test(newPassword)) errorDetails.push('contains invalid characters');
-        
+
         logValidationError(req, 'newPassword', 'format', `Password validation failed: ${errorDetails.join(', ')}`, '[REDACTED]');
         return resp.send({
           valid: false,
@@ -1354,7 +1358,7 @@ function add(server, modules) {
 
       // Update password, add old password to history, reset failed attempts, and update lastPasswordChange
       const updateData = {
-        $set: { 
+        $set: {
           password: hashedNewPassword,
           failedLoginAttempts: 0,
           lastPasswordChange: new Date()
