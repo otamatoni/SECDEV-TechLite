@@ -344,13 +344,45 @@ function isWithinOneHour(date) {
         if (urlParams.get('login') === 'locked') {
             const remainingMinutes = urlParams.get('minutes');
             if (remainingMinutes) {
-                const message = `Account locked. Please try again in ${remainingMinutes} minute(s).`;
+                let message = `Account locked. Please try again in ${remainingMinutes} minute(s).`;
                 const loginPopup = document.getElementById('loginPopup');
                 const errorMessageDiv = document.getElementById('loginErrorMessage');
                 
+                // Check for last login attempt info
+                const lastAttemptParam = urlParams.get('lastAttempt');
+                const lastSuccessParam = urlParams.get('lastSuccess');
+                
+                if (lastAttemptParam) {
+                    try {
+                        const lastAttemptDate = new Date(decodeURIComponent(lastAttemptParam));
+                        const lastSuccess = lastSuccessParam === 'true';
+                        const now = new Date();
+                        const timeDiff = now - lastAttemptDate;
+                        const minutesDiff = Math.floor(timeDiff / (1000 * 60));
+                        const hoursDiff = Math.floor(timeDiff / (1000 * 60 * 60));
+                        const daysDiff = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+                        
+                        let timeAgo = '';
+                        if (daysDiff > 0) {
+                            timeAgo = `${daysDiff} day(s) ago`;
+                        } else if (hoursDiff > 0) {
+                            timeAgo = `${hoursDiff} hour(s) ago`;
+                        } else if (minutesDiff > 0) {
+                            timeAgo = `${minutesDiff} minute(s) ago`;
+                        } else {
+                            timeAgo = 'just now';
+                        }
+                        
+                        const attemptType = lastSuccess ? 'successful' : 'unsuccessful';
+                        message = `Account locked. Please try again in ${remainingMinutes} minute(s).\n\nLast account activity: ${attemptType} login attempt ${timeAgo} (${lastAttemptDate.toLocaleString()})`;
+                    } catch (e) {
+                        console.error('Error parsing last login attempt:', e);
+                    }
+                }
+                
                 // Show error message in popup
                 if (errorMessageDiv) {
-                    errorMessageDiv.textContent = message;
+                    errorMessageDiv.textContent = `Account locked. Please try again in ${remainingMinutes} minute(s).`;
                     errorMessageDiv.style.display = 'block';
                 }
                 
@@ -417,8 +449,42 @@ function isWithinOneHour(date) {
             // Show login popup so user can try again
             togglePopup(loginPopup);
             
+            // Check for last login attempt info
+            const lastAttemptParam = urlParams.get('lastAttempt');
+            const lastSuccessParam = urlParams.get('lastSuccess');
+            
+            let loginMessage = 'Login failed (Invalid Username or Password)';
+            
+            if (lastAttemptParam) {
+                try {
+                    const lastAttemptDate = new Date(decodeURIComponent(lastAttemptParam));
+                    const lastSuccess = lastSuccessParam === 'true';
+                    const now = new Date();
+                    const timeDiff = now - lastAttemptDate;
+                    const minutesDiff = Math.floor(timeDiff / (1000 * 60));
+                    const hoursDiff = Math.floor(timeDiff / (1000 * 60 * 60));
+                    const daysDiff = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+                    
+                    let timeAgo = '';
+                    if (daysDiff > 0) {
+                        timeAgo = `${daysDiff} day(s) ago`;
+                    } else if (hoursDiff > 0) {
+                        timeAgo = `${hoursDiff} hour(s) ago`;
+                    } else if (minutesDiff > 0) {
+                        timeAgo = `${minutesDiff} minute(s) ago`;
+                    } else {
+                        timeAgo = 'just now';
+                    }
+                    
+                    const attemptType = lastSuccess ? 'successful' : 'unsuccessful';
+                    loginMessage = `Login failed (Invalid Username or Password).\n\nLast account activity: ${attemptType} login attempt ${timeAgo} (${lastAttemptDate.toLocaleString()})`;
+                } catch (e) {
+                    console.error('Error parsing last login attempt:', e);
+                }
+            }
+            
             // Also show alert as fallback
-            window.alert('Login failed (Invalid Username or Password)');
+            window.alert(loginMessage);
         } else if (urlParams.get('login') === 'error') {
             const loginPopup = document.getElementById('loginPopup');
             const errorMessageDiv = document.getElementById('loginErrorMessage');

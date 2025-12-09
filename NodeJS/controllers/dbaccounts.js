@@ -12,6 +12,7 @@ function add(server, modules) {
   const userReservationModel = dbmodel.userReservationModel;
   const userModel = dbmodel.userModel;
   const seatModel = dbmodel.seatModel;
+  const authenticationLogModel = dbmodel.authenticationLogModel;
   const db_url = dbmodel.db_url;
   const databaseName = dbmodel.databaseName;
   const errorFn = dbmodel.errorFn;
@@ -114,11 +115,27 @@ function add(server, modules) {
         // Handle lockout case
         if (lockoutInfo && lockoutInfo.isLocked) {
           const remainingMinutes = lockoutInfo.remainingMinutes;
-          resp.redirect(`/?login=locked&minutes=${remainingMinutes}`);
+          // Include last login attempt info if available
+          if (lastLoginAttempt) {
+            const lastAttemptDate = new Date(lastLoginAttempt);
+            const lastAttemptISO = lastAttemptDate.toISOString();
+            const lastAttemptSuccess = lastLoginAttemptSuccess ? 'true' : 'false';
+            resp.redirect(`/?login=locked&minutes=${remainingMinutes}&lastAttempt=${encodeURIComponent(lastAttemptISO)}&lastSuccess=${lastAttemptSuccess}`);
+          } else {
+            resp.redirect(`/?login=locked&minutes=${remainingMinutes}`);
+          }
         } else {
           // Regular login failure
           console.log('Login failed for user:', req.body.username);
-          resp.redirect('/?login=failed');
+          // Include last login attempt info if available
+          if (lastLoginAttempt) {
+            const lastAttemptDate = new Date(lastLoginAttempt);
+            const lastAttemptISO = lastAttemptDate.toISOString();
+            const lastAttemptSuccess = lastLoginAttemptSuccess ? 'true' : 'false';
+            resp.redirect(`/?login=failed&lastAttempt=${encodeURIComponent(lastAttemptISO)}&lastSuccess=${lastAttemptSuccess}`);
+          } else {
+            resp.redirect('/?login=failed');
+          }
         }
       }
     } catch (error) {
@@ -309,6 +326,41 @@ function add(server, modules) {
   }
 
   // ---------------------------------------------------------------------------
+  // HELPER FUNCTION TO GET PREVIOUS LOGIN ATTEMPT FROM AUTHENTICATION LOGS
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Get the previous login attempt for a username from authentication logs
+   * @param {string} username - Username to search for
+   * @param {Date} beforeTime - Only find attempts before this time
+   * @returns {Object|null} - { timestamp: Date, success: boolean } or null if not found
+   */
+  async function getPreviousLoginAttemptFromLogs(username, beforeTime) {
+    try {
+      // Find the most recent login attempt (success or failure) for this username before the given time
+      const previousAttempt = await authenticationLogModel
+        .findOne({
+          username: username,
+          event_type: { $in: ['login_success', 'login_failure'] },
+          timestamp: { $lt: beforeTime }
+        })
+        .sort({ timestamp: -1 }) // Most recent first
+        .lean();
+
+      if (previousAttempt) {
+        return {
+          timestamp: previousAttempt.timestamp,
+          success: previousAttempt.event_type === 'login_success'
+        };
+      }
+      return null;
+    } catch (error) {
+      console.error('Error querying authentication logs for previous attempt:', error);
+      return null;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // MAIN LOGIN CHECK FUNCTION
   // ---------------------------------------------------------------------------
 
@@ -360,6 +412,12 @@ function add(server, modules) {
         const remainingMinutes = Math.ceil(remainingTimeMs / 60000); // Minutes
         console.log(`User ${userDoc.username} is locked out. Remaining: ${remainingMinutes} mins.`);
         
+        // Query authentication logs to find the previous login attempt for this username
+        const previousAttemptFromLogs = await getPreviousLoginAttemptFromLogs(
+          userDoc.username, 
+          loginAttemptTime
+        );
+        
         // Track failed login attempt
         await userModel.updateOne(
           { _id: userDoc._id },
@@ -380,6 +438,15 @@ function add(server, modules) {
             lockExpires: userDoc.lockUntil.toISOString()
           }
         );
+        
+        // Use the previous attempt from logs if available, otherwise fall back to userDoc fields
+        const displayLoginAttempt = previousAttemptFromLogs 
+          ? previousAttemptFromLogs.timestamp 
+          : userDoc.lastLoginAttempt;
+        const displayLoginAttemptSuccess = previousAttemptFromLogs !== null
+          ? previousAttemptFromLogs.success
+          : userDoc.lastLoginAttemptSuccess;
+        
         return { 
           user: null, 
           lockoutInfo: { 
@@ -387,7 +454,8 @@ function add(server, modules) {
             remainingMinutes: remainingMinutes, 
             lockUntil: userDoc.lockUntil 
           },
-          lastLoginAttempt: null
+          lastLoginAttempt: displayLoginAttempt,
+          lastLoginAttemptSuccess: displayLoginAttemptSuccess
         };
     }
 
@@ -398,9 +466,20 @@ function add(server, modules) {
         // Login SUCCESS
         await resetFailedAttempts(userDoc);
         
-        // Get last login attempt info before updating
-        const lastLoginAttempt = userDoc.lastLoginAttempt;
-        const lastLoginAttemptSuccess = userDoc.lastLoginAttemptSuccess;
+        // Query authentication logs to find the previous login attempt for this username
+        // This will find the most recent attempt (success or failure) before this successful login
+        const previousAttemptFromLogs = await getPreviousLoginAttemptFromLogs(
+          userDoc.username, 
+          loginAttemptTime
+        );
+        
+        // Use the previous attempt from logs if available, otherwise fall back to userDoc fields
+        const displayLoginAttempt = previousAttemptFromLogs 
+          ? previousAttemptFromLogs.timestamp 
+          : userDoc.lastLoginAttempt;
+        const displayLoginAttemptSuccess = previousAttemptFromLogs !== null
+          ? previousAttemptFromLogs.success
+          : userDoc.lastLoginAttemptSuccess;
         
         // Update last login attempt to current successful login
         await userModel.updateOne(
@@ -416,12 +495,27 @@ function add(server, modules) {
         return { 
           user: userDoc, 
           lockoutInfo: { isLocked: false, remainingMinutes: null, lockUntil: null },
-          lastLoginAttempt: lastLoginAttempt,
-          lastLoginAttemptSuccess: lastLoginAttemptSuccess
+          lastLoginAttempt: displayLoginAttempt,
+          lastLoginAttemptSuccess: displayLoginAttemptSuccess
         };
     } else {
         // Login FAILURE (Invalid Password)
+        // Query authentication logs to find the previous login attempt for this username
+        // This will find the most recent attempt (success or failure) before this failed login
+        const previousAttemptFromLogs = await getPreviousLoginAttemptFromLogs(
+          userDoc.username, 
+          loginAttemptTime
+        );
+        
         await incrementFailedAttempts(userDoc, req);
+        
+        // Use the previous attempt from logs if available, otherwise fall back to userDoc fields
+        const displayLoginAttempt = previousAttemptFromLogs 
+          ? previousAttemptFromLogs.timestamp 
+          : userDoc.lastLoginAttempt;
+        const displayLoginAttemptSuccess = previousAttemptFromLogs !== null
+          ? previousAttemptFromLogs.success
+          : userDoc.lastLoginAttemptSuccess;
         
         // Track failed login attempt
         await userModel.updateOne(
@@ -448,7 +542,7 @@ function add(server, modules) {
           };
         }
         
-        return { user: null, lockoutInfo: lockoutInfo, lastLoginAttempt: null };
+        return { user: null, lockoutInfo: lockoutInfo, lastLoginAttempt: displayLoginAttempt, lastLoginAttemptSuccess: displayLoginAttemptSuccess };
     }
   }
 
