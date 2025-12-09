@@ -131,11 +131,26 @@ function validateNumericParam(paramName, min = null, max = null) {
 function sanitizeStringParams(req, res, next) {
     for (const key in req.query) {
         if (typeof req.query[key] === 'string') {
+            const originalValue = req.query[key];
+
             // Remove potentially dangerous characters
-            req.query[key] = req.query[key]
+            const sanitized = req.query[key]
                 .replace(/[<>\"']/g, '') // Remove HTML/script tags
                 .trim()
                 .substring(0, 200); // Limit length
+
+            // Log if dangerous characters were removed
+            if (originalValue !== sanitized) {
+                logValidationError(
+                    req,
+                    key,
+                    'sanitization',
+                    `Dangerous characters removed from query parameter '${key}'`,
+                    originalValue.substring(0, 50)
+                );
+            }
+
+            req.query[key] = sanitized;
         }
     }
     next();

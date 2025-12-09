@@ -54,9 +54,9 @@ function add(server, modules) {
         password: req.body.password
       };
 
-      // checkLoginDB now returns { user, lockoutInfo, lastLoginAttempt, lastLoginAttemptSuccess }
+      // checkLoginDB now returns { user, lockoutInfo, previousLoginAttempt, previousLoginAttemptSuccess }
       const result = await checkLoginDB(searchQuery, req); 
-      const { user, lockoutInfo, lastLoginAttempt, lastLoginAttemptSuccess } = result;
+      const { user, lockoutInfo, previousLoginAttempt, previousLoginAttemptSuccess } = result;
 
       let valid = false;
       if (user) {
@@ -84,12 +84,6 @@ function add(server, modules) {
         }
         req.session.user = sessionUser; // session checkpoint, session start
         
-        // Store last login attempt info in session for display
-        if (lastLoginAttempt) {
-          req.session.lastLoginAttempt = lastLoginAttempt;
-          req.session.lastLoginAttemptSuccess = lastLoginAttemptSuccess;
-        }
-        
         // Log successful login
         await logAuthenticationEvent(
           'login_success',
@@ -101,12 +95,13 @@ function add(server, modules) {
           }
         );
 
-        // Redirect with last login attempt info if available
-        if (lastLoginAttempt) {
-          const lastAttemptDate = new Date(lastLoginAttempt);
-          const lastAttemptISO = lastAttemptDate.toISOString();
-          const lastAttemptSuccess = lastLoginAttemptSuccess ? 'true' : 'false';
-          resp.redirect(`/?login=success&lastAttempt=${encodeURIComponent(lastAttemptISO)}&lastSuccess=${lastAttemptSuccess}`);
+        // Redirect with previous login attempt info if available
+        // Note: lastLoginAttempt here is the OLD value (before update), which is the previous attempt
+        if (previousLoginAttempt) {
+          const previousAttemptDate = new Date(previousLoginAttempt);
+          const previousAttemptISO = previousAttemptDate.toISOString();
+          const previousAttemptSuccess = previousLoginAttemptSuccess ? 'true' : 'false';
+          resp.redirect(`/?login=success&prevAttempt=${encodeURIComponent(previousAttemptISO)}&prevSuccess=${previousAttemptSuccess}`);
         } else {
           resp.redirect('/?login=success');
         }
@@ -481,11 +476,17 @@ function add(server, modules) {
           ? previousAttemptFromLogs.success
           : userDoc.lastLoginAttemptSuccess;
         
-        // Update last login attempt to current successful login
+        // Get previous login attempt info (to return it)
+        const previousLoginAttempt = userDoc.previousLoginAttempt;
+        const previousLoginAttemptSuccess = userDoc.previousLoginAttemptSuccess;
+        
+        // Update: move current lastLoginAttempt to previousLoginAttempt, then set new lastLoginAttempt
         await userModel.updateOne(
           { _id: userDoc._id },
           { 
             $set: { 
+              previousLoginAttempt: lastLoginAttempt,
+              previousLoginAttemptSuccess: lastLoginAttemptSuccess,
               lastLoginAttempt: loginAttemptTime,
               lastLoginAttemptSuccess: true
             }
@@ -522,6 +523,8 @@ function add(server, modules) {
           { _id: userDoc._id },
           { 
             $set: { 
+              previousLoginAttempt: lastLoginAttempt,
+              previousLoginAttemptSuccess: lastLoginAttemptSuccess,
               lastLoginAttempt: loginAttemptTime,
               lastLoginAttemptSuccess: false
             }
@@ -836,6 +839,18 @@ function add(server, modules) {
         }
       }
       return "Security answers must be at least 2 characters long";
+    }
+
+    if (securityAnswer1.length > 255 || securityAnswer2.length > 255) {
+      if (req) {
+        if (securityAnswer1.length > 255) {
+          logValidationError(req, 'securityAnswer1', 'length', `Security answer too long (${securityAnswer1.length} characters, maximum 255 allowed)`, '[REDACTED]');
+        }
+        if (securityAnswer2.length > 255) {
+          logValidationError(req, 'securityAnswer2', 'length', `Security answer too long (${securityAnswer2.length} characters, maximum 255 allowed)`, '[REDACTED]');
+        }
+      }
+      return "Security answers must be at most 255 characters long";
     }
 
     return null; 
@@ -1249,6 +1264,27 @@ function add(server, modules) {
           logValidationError(req, field, 'required', `Field ${field} is required for password reset`, field.includes('Password') ? '[REDACTED]' : (req.body[field] || ''));
         });
         return resp.send({ valid: false, reason: "All fields are required" });
+      }
+
+      // Security answer length validation
+      if (securityAnswer1.length < 2 || securityAnswer2.length < 2) {
+        if (securityAnswer1.length < 2) {
+          logValidationError(req, 'securityAnswer1', 'length', `Security answer too short (${securityAnswer1.length} characters, minimum 2 required)`, '[REDACTED]');
+        }
+        if (securityAnswer2.length < 2) {
+          logValidationError(req, 'securityAnswer2', 'length', `Security answer too short (${securityAnswer2.length} characters, minimum 2 required)`, '[REDACTED]');
+        }
+        return resp.send({ valid: false, reason: "Security answers must be at least 2 characters long" });
+      }
+
+      if (securityAnswer1.length > 255 || securityAnswer2.length > 255) {
+        if (securityAnswer1.length > 255) {
+          logValidationError(req, 'securityAnswer1', 'length', `Security answer too long (${securityAnswer1.length} characters, maximum 255 allowed)`, '[REDACTED]');
+        }
+        if (securityAnswer2.length > 255) {
+          logValidationError(req, 'securityAnswer2', 'length', `Security answer too long (${securityAnswer2.length} characters, maximum 255 allowed)`, '[REDACTED]');
+        }
+        return resp.send({ valid: false, reason: "Security answers must be at most 255 characters long" });
       }
 
       if (newPassword !== confirmNewPassword) {
