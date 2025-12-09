@@ -17,7 +17,7 @@ git clone https://github.com/LVDelRose/CSSECDEV_MCO_TechLite.git
 Install the dependencies:
 
 ```bash
-npm i express express-handlebars body-parser mongoose bcrypt multer express-session connect-mongodb-session geoip-lite
+npm i express express-handlebars body-parser mongoose bcryptjs multer express-session connect-mongodb-session geoip-lite
 ```
 
 Load the database:

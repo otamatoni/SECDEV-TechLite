@@ -4,7 +4,7 @@
  * Provides consistent error responses and comprehensive logging
  */
 
-const { logValidationError } = require('../utils/logger');
+const { logValidationError, logAccessControlFailure } = require('../utils/logger');
 
 /**
  * Custom error class for operational errors
@@ -69,13 +69,27 @@ function errorHandler(err, req, resp, next) {
         console.log('ERROR:', errorLog);
     }
 
-    // Log validation errors to file
-    if (err.statusCode >= 400 && err.statusCode < 500) {
+    // Log errors to database based on type
+    if (err.statusCode === 404) {
+        // 404 errors - log as access control failure (attempted access to non-existent resource)
+        logAccessControlFailure(
+            req,
+            'Access non-existent resource',
+            req.originalUrl || req.url,
+            `Attempted to access non-existent page or resource: ${req.method} ${req.originalUrl}`,
+            {
+                requiredRole: null,
+                userRole: req.session?.user ? 'authenticated' : 'guest'
+            }
+        );
+    } else if (err.statusCode >= 400 && err.statusCode < 500) {
+        // Other client errors (400-499) - log as validation error
         logValidationError(
             req,
+            'request',
+            'client_error',
             err.message,
-            req.path,
-            { statusCode: err.statusCode, isOperational: err.isOperational }
+            `${req.method} ${req.originalUrl}`
         );
     }
 

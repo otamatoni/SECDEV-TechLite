@@ -1,4 +1,5 @@
 const { json } = require("body-parser");
+const { logValidationError, logAccessControlFailure } = require('../utils/logger');
 
 function add(server, modules) {
   // establish all module constants
@@ -369,21 +370,33 @@ function add(server, modules) {
 
     // Validate displayName length and pattern
     if (displayName && displayName.length > 255) {
+      logValidationError(req, 'displayName', 'length',
+        `Display name too long (${displayName.length} characters, maximum 255 allowed)`,
+        displayName.substring(0, 50) + '...');
       return res.status(400).send({ message: 'Display name must be 255 characters or less' });
     }
 
     // Validate displayName pattern: only letters, numbers, and special characters @$!%*?& (no spaces)
     if (displayName && !/^[A-Za-z\d@$!%*?&]*$/.test(displayName)) {
+      logValidationError(req, 'displayName', 'format',
+        'Display name contains invalid characters',
+        displayName.substring(0, 50));
       return res.status(400).send({ message: 'Display name can only contain letters, numbers, and special characters @$!%*?&' });
     }
 
     // Validate bio length and pattern
     if (bio && bio.length > 255) {
+      logValidationError(req, 'bio', 'length',
+        `Bio too long (${bio.length} characters, maximum 255 allowed)`,
+        bio.substring(0, 50) + '...');
       return res.status(400).send({ message: 'Bio must be 255 characters or less' });
     }
 
     // Validate bio pattern: only letters, numbers, spaces, and special characters @$!%*?&
     if (bio && !/^[A-Za-z\d@$!%*?&\s]*$/.test(bio)) {
+      logValidationError(req, 'bio', 'format',
+        'Bio contains invalid characters',
+        bio.substring(0, 50));
       return res.status(400).send({ message: 'Bio can only contain letters, numbers, spaces, and special characters @$!%*?&' });
     }
 
@@ -589,9 +602,20 @@ function add(server, modules) {
     const reserverEmail = req.body.reserverEmail; // not needed
 
     if (!isManager) { // bad request resp
+      logAccessControlFailure(
+        req,
+        'Edit reservation',
+        '/edit-reservation',
+        'Insufficient privileges - manager role required',
+        {
+          requiredRole: 'manager',
+          userRole: req.session?.user?.is_manager ? 'manager' : 'user'
+        }
+      );
       let message = 'Invalid Request';
       console.log("In editReservation() - " + message);
       reserve_failed(resp, "Edit Failed", message);
+      return;
     }
 
     const hour = Number(time.split(':')[0]);
@@ -678,7 +702,16 @@ function add(server, modules) {
       let searchQuery = {};
 
       //if seat is != 'none', add seat to searchQuery
-      if (req.body.seats != 'none') searchQuery.seats = Number(req.body.seats);
+      if (req.body.seats != 'none') {
+        const seatNum = Number(req.body.seats);
+        if (isNaN(seatNum) || seatNum < 1 || seatNum > 15) {
+          logValidationError(req, 'seats', 'range',
+            `Invalid seat number: ${req.body.seats} (must be between 1 and 15)`,
+            req.body.seats);
+          return resp.status(400).send({ error: 'Invalid seat number' });
+        }
+        searchQuery.seats = seatNum;
+      }
 
       //if date is != 'none', add date to searchQuery
       if (req.body.date != 'none') {
@@ -688,7 +721,16 @@ function add(server, modules) {
       }
 
       //if time_start is != 'none', add time_start to searchQuery
-      if (req.body.time_start != 'none') searchQuery.time_start = Number(req.body.time_start);
+      if (req.body.time_start != 'none') {
+        const timeStart = Number(req.body.time_start);
+        if (isNaN(timeStart) || timeStart < 0 || timeStart > 2330) {
+          logValidationError(req, 'time_start', 'range',
+            `Invalid time_start value: ${req.body.time_start} (must be valid military time 0-2330)`,
+            req.body.time_start);
+          return resp.status(400).send({ error: 'Invalid time_start value' });
+        }
+        searchQuery.time_start = timeStart;
+      }
 
       //if isManager is false, then only include the available seats
       if (req.body.isManager == 'false') {
@@ -808,6 +850,27 @@ function add(server, modules) {
 
       let Case_sensitive_search = StringToBoolean(req.body.case_sensitive);
 
+      // Validate and sanitize search keywords to prevent ReDoS
+      const maxKeywordLength = 100;
+
+      if (req.body.username_keyword && req.body.username_keyword !== 'none') {
+        if (req.body.username_keyword.length > maxKeywordLength) {
+          logValidationError(req, 'username_keyword', 'length',
+            `Username search keyword too long (${req.body.username_keyword.length} characters, maximum ${maxKeywordLength} allowed)`,
+            req.body.username_keyword.substring(0, 50) + '...');
+          return resp.status(400).send({ error: 'Search keyword too long' });
+        }
+      }
+
+      if (req.body.email_keyword && req.body.email_keyword !== 'none') {
+        if (req.body.email_keyword.length > maxKeywordLength) {
+          logValidationError(req, 'email_keyword', 'length',
+            `Email search keyword too long (${req.body.email_keyword.length} characters, maximum ${maxKeywordLength} allowed)`,
+            req.body.email_keyword.substring(0, 50) + '...');
+          return resp.status(400).send({ error: 'Search keyword too long' });
+        }
+      }
+
       if (Case_sensitive_search) {
         if (req.body.username_keyword != 'none') searchQuery.username = { $regex: new RegExp(req.body.username_keyword) };
         if (req.body.email_keyword != 'none') searchQuery.email = { $regex: new RegExp(req.body.email_keyword) };
@@ -889,6 +952,16 @@ function add(server, modules) {
 
       // Validate filename
       if (!filename || !allowedFiles.includes(filename)) {
+        logAccessControlFailure(
+          req,
+          'Access log file',
+          '/get-log-content-old',
+          `Attempted to access invalid or unauthorized log file: ${filename || 'null'}`,
+          {
+            requiredRole: 'admin',
+            userRole: 'admin'
+          }
+        );
         return resp.send({ success: false, message: 'Invalid log file requested' });
       }
 
@@ -983,9 +1056,13 @@ function add(server, modules) {
         });
 
         if ((timeArray.length > 4 && !isManager) || timeArray.length < 1) {
+          logValidationError(req, 'time', 'range',
+            `Invalid reservation time slots count: ${timeArray.length} slots (non-managers limited to 4, minimum 1 required)`,
+            times);
           let message = 'Invalid Reservation Times';
           console.log("In server.post('/reserve-form') - " + message);
           reserve_failed(resp, "Reservation Failed", message);
+          return;
         }
 
         // Get tier model for the respective tier collection
