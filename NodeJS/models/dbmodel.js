@@ -55,12 +55,12 @@ const userSchema = new mongoose.Schema({
   // Password history and age tracking
   passwordHistory: { type: [String], default: [] }, // Array of hashed previous passwords
   lastPasswordChange: { type: Date, default: Date.now }, // When password was last changed
-  // Last login attempt tracking
-  lastLoginAttempt: { type: Date }, // Last time user attempted to login (successful or unsuccessful)
-  lastLoginAttemptSuccess: { type: Boolean }, // Whether the last login attempt was successful
-  // Previous login attempt tracking
-  previousLoginAttempt: { type: Date }, // Previous login attempt before the last one
-  previousLoginAttemptSuccess: { type: Boolean } // Whether the previous login attempt was successful
+    // Last login attempt tracking
+    lastLoginAttempt: { type: Date }, // Last time user attempted to login (successful or unsuccessful)
+    lastLoginAttemptSuccess: { type: Boolean }, // Whether the last login attempt was successful
+    // Previous login attempt tracking (the one before the most recent)
+    previousLoginAttempt: { type: Date }, // The login attempt before the most recent one
+    previousLoginAttemptSuccess: { type: Boolean } // Whether the previous login attempt was successful
 }, { versionKey: false });
 
 const userModel = mongoose.model(userInfoCollection, userSchema);
