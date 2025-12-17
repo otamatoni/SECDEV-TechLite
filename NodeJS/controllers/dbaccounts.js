@@ -22,7 +22,7 @@ function add(server, modules) {
   // Security Constants
   const MAX_LOGIN_ATTEMPTS = 5;
   const LOCKOUT_DURATION_MS = 1000 * 60 * 30; // 30 minutes
-  const MIN_PASSWORD_AGE_MS = 1000 * 60 * 60 * 24; // 24 hours (1 day)
+  const MIN_PASSWORD_AGE_MS = 1000 * 60 * 1; // 1 minute // old: 1000 * 60 * 60 * 24 hours (1 day)
   const MAX_PASSWORD_HISTORY = 10; // Keep last 10 passwords in history
 
   // Security Questions - Sufficiently random to prevent common answers
